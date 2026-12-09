@@ -110,8 +110,9 @@ def rmsprop(w, dw, config=None):
 
   # The formula here references the presentation of Geoffrey Hinton.
   # the data stored in `cache` is actually E[g^2] in his slides, i.e., mean of squared gradients.
-  config["cache"] = config["decay_rate"] * config["cache"] + \
-      (1 - config["decay_rate"]) * (dw ** 2)
+  config["cache"] = config["decay_rate"] * config["cache"] + (
+    1 - config["decay_rate"]
+  ) * (dw**2)
   adjusted_gradient = dw / (np.sqrt(config["cache"] + config["epsilon"]))
   next_w = w - config["learning_rate"] * adjusted_gradient
 
@@ -159,12 +160,10 @@ def adam(w, dw, config=None):
   # and I didn't want to repeat it here it's too long and the paper is well-written.
   config["t"] += 1
   config["m"] = config["beta1"] * config["m"] + (1 - config["beta1"]) * dw
-  config["v"] = config["beta2"] * config["v"] + \
-      (1 - config["beta2"]) * (dw ** 2)
+  config["v"] = config["beta2"] * config["v"] + (1 - config["beta2"]) * (dw**2)
   m_hat = config["m"] / (1 - config["beta1"] ** config["t"])
   v_hat = config["v"] / (1 - config["beta2"] ** config["t"])
-  next_w = w - config["learning_rate"] * \
-      m_hat / (np.sqrt(v_hat) + config["epsilon"])
+  next_w = w - config["learning_rate"] * m_hat / (np.sqrt(v_hat) + config["epsilon"])
   ###########################################################################
   #                             END OF YOUR CODE                            #
   ###########################################################################

@@ -61,11 +61,11 @@ def extract_features(imgs: np.ndarray, feature_fns: list, verbose=False):
 def rgb2gray(rgb):
   """Convert RGB image to grayscale
 
-    Parameters:
-      rgb : RGB image
+  Parameters:
+    rgb : RGB image
 
-    Returns:
-      gray : grayscale image
+  Returns:
+    gray : grayscale image
 
   """
   return np.dot(rgb[..., :3], [0.299, 0.587, 0.144])
@@ -74,18 +74,18 @@ def rgb2gray(rgb):
 def hog_feature(im):
   """Compute Histogram of Gradient (HOG) feature for an image
 
-       Modified from skimage.feature.hog
-       http://pydoc.net/Python/scikits-image/0.4.2/skimage.feature.hog
+     Modified from skimage.feature.hog
+     http://pydoc.net/Python/scikits-image/0.4.2/skimage.feature.hog
 
-     Reference:
-       Histograms of Oriented Gradients for Human Detection
-       Navneet Dalal and Bill Triggs, CVPR 2005
+   Reference:
+     Histograms of Oriented Gradients for Human Detection
+     Navneet Dalal and Bill Triggs, CVPR 2005
 
-    Parameters:
-      im : an input grayscale or rgb image
+  Parameters:
+    im : an input grayscale or rgb image
 
-    Returns:
-      feat: Histogram of Gradient (HOG) feature
+  Returns:
+    feat: Histogram of Gradient (HOG) feature
 
   """
 
@@ -103,9 +103,8 @@ def hog_feature(im):
   gy = np.zeros(image.shape)
   gx[:, :-1] = np.diff(image, n=1, axis=1)  # compute gradient on x-direction
   gy[:-1, :] = np.diff(image, n=1, axis=0)  # compute gradient on y-direction
-  grad_mag = np.sqrt(gx ** 2 + gy ** 2)  # gradient magnitude
-  grad_ori = np.arctan2(gy, (gx + 1e-15)) * \
-      (180 / np.pi) + 90  # gradient orientation
+  grad_mag = np.sqrt(gx**2 + gy**2)  # gradient magnitude
+  grad_ori = np.arctan2(gy, (gx + 1e-15)) * (180 / np.pi) + 90  # gradient orientation
 
   n_cellsx = int(np.floor(sx / cx))  # number of cells in x
   n_cellsy = int(np.floor(sy / cy))  # number of cells in y
@@ -120,7 +119,7 @@ def hog_feature(im):
     cond2 = temp_ori > 0
     temp_mag = np.where(cond2, grad_mag, 0)
     orientation_histogram[:, :, i] = uniform_filter(temp_mag, size=(cx, cy))[  # type: ignore
-        round(cx / 2):: cx, round(cy / 2):: cy
+      round(cx / 2) :: cx, round(cy / 2) :: cy
     ].T
 
   return orientation_histogram.ravel()
@@ -156,15 +155,15 @@ def color_histogram_hsv(im: np.ndarray, nbin=10, xmin=0, xmax=255, normalized=Tr
 def color_histogram(im, nbin=10, xmin=0, xmax=255, normalized=True):
   """Compute color histogram feature for an image
 
-    Parameters:
-      im : a numpy array of grayscale or rgb image
-      nbin : number of histogram bins (default: 10)
-      xmin : minimum pixel value (default: 0)
-      xmax : maximum pixel value (deafult: 255)
-      normalized : bool flag to normalize the histogram
+  Parameters:
+    im : a numpy array of grayscale or rgb image
+    nbin : number of histogram bins (default: 10)
+    xmin : minimum pixel value (default: 0)
+    xmax : maximum pixel value (deafult: 255)
+    normalized : bool flag to normalize the histogram
 
-    Returns:
-      feat : color histogram feature
+  Returns:
+    feat : color histogram feature
 
   """
   ndim = im.ndim
@@ -179,8 +178,7 @@ def color_histogram(im, nbin=10, xmin=0, xmax=255, normalized=True):
     # loop through three color channels
     for k in range(3):
       # compute normalized histogram
-      imhist, bin_edges = np.histogram(
-        im[:, :, k], bins=bins, density=normalized)
+      imhist, bin_edges = np.histogram(im[:, :, k], bins=bins, density=normalized)
       imhist = imhist * np.diff(bin_edges)
       # concatenate histogram
       color_hist = np.concatenate((color_hist, imhist))
@@ -213,8 +211,7 @@ def color_histogram_cross(img, nbin=5, normalized=True):
   height, width, channels = img.shape
   new_size = (height * width, channels)
   colors = np.reshape(img, new_size)
-  return np.histogramdd(colors, bins=nbin,
-                        normed=normalized)[0].flatten()  # type: ignore
+  return np.histogramdd(colors, bins=nbin, normed=normalized)[0].flatten()  # type: ignore
 
 
 # ~~END DELETE~~

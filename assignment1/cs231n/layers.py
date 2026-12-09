@@ -120,7 +120,9 @@ def relu_backward(dout: np.ndarray, cache: np.ndarray):
   return dx
 
 
-def batchnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict):
+def batchnorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict
+):
   """
   Forward pass for batch normalization.
 
@@ -255,10 +257,10 @@ def batchnorm_backward(dout: np.ndarray, cache: tuple):
   N = x.shape[0]
   dx_normalized = dout * gamma
   dvar = np.sum(dx_normalized * (x - mean) * -0.5 * (var + eps) ** -1.5, axis=0)
-  dmean = np.sum(dx_normalized * -1 / np.sqrt(var + eps),
-                 axis=0) + dvar * np.mean(-2 * (x - mean), axis=0)
-  dx = dx_normalized / np.sqrt(var + eps) + dvar * \
-      2 * (x - mean) / N + dmean / N
+  dmean = np.sum(dx_normalized * -1 / np.sqrt(var + eps), axis=0) + dvar * np.mean(
+    -2 * (x - mean), axis=0
+  )
+  dx = dx_normalized / np.sqrt(var + eps) + dvar * 2 * (x - mean) / N + dmean / N
   dgamma = np.sum(dout * x_normalized, axis=0)
   dbeta = np.sum(dout, axis=0)
 
@@ -304,7 +306,9 @@ def batchnorm_backward_alt(dout, cache):
   return dx, dgamma, dbeta  # pyright: ignore[reportUnboundVariable]
 
 
-def layernorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, ln_param: dict):
+def layernorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, ln_param: dict
+):
   """
   Forward pass for layer normalization.
 
@@ -380,12 +384,13 @@ def layernorm_backward(dout, cache):
   x, x_normalized, mean, var, gamma, beta, eps = cache
   N, D = x.shape
   dx_normalized = dout * gamma
-  dvar = np.sum(dx_normalized * (x - mean) * -0.5 *
-                (var + eps) ** -1.5, axis=1, keepdims=True)
-  dmean = np.sum(dx_normalized * -1 / np.sqrt(var + eps),
-                 axis=1, keepdims=True) + dvar * np.mean(-2 * (x - mean), axis=1, keepdims=True)
-  dx = dx_normalized / np.sqrt(var + eps) + dvar * \
-      2 * (x - mean) / D + dmean / D
+  dvar = np.sum(
+    dx_normalized * (x - mean) * -0.5 * (var + eps) ** -1.5, axis=1, keepdims=True
+  )
+  dmean = np.sum(
+    dx_normalized * -1 / np.sqrt(var + eps), axis=1, keepdims=True
+  ) + dvar * np.mean(-2 * (x - mean), axis=1, keepdims=True)
+  dx = dx_normalized / np.sqrt(var + eps) + dvar * 2 * (x - mean) / D + dmean / D
   dgamma = np.sum(dout * x_normalized, axis=0)
   dbeta = np.sum(dout, axis=0)
 

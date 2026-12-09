@@ -17,8 +17,9 @@ def sim(z_i: torch.Tensor, z_j: torch.Tensor):
   #                                                                            #
   # HINT: torch.linalg.norm might be helpful.                                  #
   ##############################################################################
-  norm_dot_product: torch.Tensor = \
-      (z_i @ z_j.T) / (torch.linalg.norm(z_i) * torch.linalg.norm(z_j))
+  norm_dot_product: torch.Tensor = (z_i @ z_j.T) / (
+    torch.linalg.norm(z_i) * torch.linalg.norm(z_j)
+  )
   ##############################################################################
   #                               END OF YOUR CODE                             #
   ##############################################################################
@@ -51,12 +52,12 @@ def simclr_loss_naive(out_left: torch.Tensor, out_right: torch.Tensor, tau: floa
     #                                                                            #
     # Hint: Compute l(k, k+N) and l(k+N, k).                                     #
     ##############################################################################
-    lkkn_dnom, lknk_dnom = .0, .0
+    lkkn_dnom, lknk_dnom = 0.0, 0.0
     for i in range(2 * N):
-      lkkn_dnom += torch.exp(sim(z_k, out[i]) / tau) if i != k else .0
-      lknk_dnom += torch.exp(sim(z_k_N, out[i]) / tau) if i != k + N else .0
-    lkkn = - torch.log(torch.exp(sim(z_k, z_k_N) / tau) / lkkn_dnom)
-    lknk = - torch.log(torch.exp(sim(z_k_N, z_k) / tau) / lknk_dnom)
+      lkkn_dnom += torch.exp(sim(z_k, out[i]) / tau) if i != k else 0.0
+      lknk_dnom += torch.exp(sim(z_k_N, out[i]) / tau) if i != k + N else 0.0
+    lkkn = -torch.log(torch.exp(sim(z_k, z_k_N) / tau) / lkkn_dnom)
+    lknk = -torch.log(torch.exp(sim(z_k_N, z_k) / tau) / lknk_dnom)
     total_loss = total_loss + lkkn + lknk  # type: ignore
     ##############################################################################
     #                               END OF YOUR CODE                             #
@@ -88,9 +89,10 @@ def sim_positive_pairs(out_left: torch.Tensor, out_right: torch.Tensor):
   # (N, 1), i.e., during the next process it would be right or wrong.
   # if we apply `keepdim=True` partially, the shape would be (N, N) in this case
   # during broadcasting --> error occurs, however the program maybe runs!
-  pos_pairs = torch.sum(out_left * out_right, dim=1, keepdim=True) / \
-      (torch.linalg.norm(out_left, dim=1, keepdim=True) *
-       torch.linalg.norm(out_right, dim=1, keepdim=True))
+  pos_pairs = torch.sum(out_left * out_right, dim=1, keepdim=True) / (
+    torch.linalg.norm(out_left, dim=1, keepdim=True)
+    * torch.linalg.norm(out_right, dim=1, keepdim=True)
+  )
   ##############################################################################
   #                               END OF YOUR CODE                             #
   ##############################################################################
@@ -118,7 +120,12 @@ def compute_sim_matrix(out: torch.Tensor) -> torch.Tensor:
   return sim_matrix
 
 
-def simclr_loss_vectorized(out_left: torch.Tensor, out_right: torch.Tensor, tau: float, device: torch.device | str = 'cuda'):
+def simclr_loss_vectorized(
+  out_left: torch.Tensor,
+  out_right: torch.Tensor,
+  tau: float,
+  device: torch.device | str = "cuda",
+):
   """Compute the contrastive loss L over a batch (vectorized version). No loops are allowed.
 
   Inputs and output are the same as in simclr_loss_naive.
@@ -140,8 +147,11 @@ def simclr_loss_vectorized(out_left: torch.Tensor, out_right: torch.Tensor, tau:
   exponential: torch.Tensor = torch.exp(sim_matrix / tau)  # (2N, 2N)
 
   # This binary mask zeros out terms where k=i.
-  mask = (torch.ones_like(exponential, device=device) -
-          torch.eye(2 * N, device=device)).to(device).bool()
+  mask = (
+    (torch.ones_like(exponential, device=device) - torch.eye(2 * N, device=device))
+    .to(device)
+    .bool()
+  )
 
   # We apply the binary mask.
   exponential = exponential.masked_select(mask).view(2 * N, -1)  # [2*N, 2*N-1]
@@ -154,9 +164,13 @@ def simclr_loss_vectorized(out_left: torch.Tensor, out_right: torch.Tensor, tau:
   # Option 1: Extract the corresponding indices from sim_matrix.
   # Option 2: Use sim_positive_pairs().
   # (2N, 1)
-  similarities: torch.Tensor = \
-      torch.cat([sim_positive_pairs(out_left, out_right),
-                sim_positive_pairs(out_right, out_left)], dim=0)
+  similarities: torch.Tensor = torch.cat(
+    [
+      sim_positive_pairs(out_left, out_right),
+      sim_positive_pairs(out_right, out_left),
+    ],
+    dim=0,
+  )
 
   # Step 3: Compute the numerator value for all augmented samples.
   numerator: torch.Tensor = torch.exp(similarities / tau)

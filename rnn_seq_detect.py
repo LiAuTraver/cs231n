@@ -2,28 +2,36 @@ import numpy as np
 
 # input to hidden matrix
 # for this W_xh: current input value only directly influences the first element of the hidden state
-W_xh = np.array([
-  [1],
-  [0],
-  [0],
-])
+W_xh = np.array(
+  [
+    [1],
+    [0],
+    [0],
+  ]
+)
 # hidden to hidden matrix
-W_hh = np.array([
-  [0, 0, 0],
-  [1, 0, 0],
-  [0, 0, 1],
-])
+W_hh = np.array(
+  [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+  ]
+)
 # hidden to output
-W_yh = np.array([
-  [1, 1, -1],
-])
+W_yh = np.array(
+  [
+    [1, 1, -1],
+  ]
+)
 
 # baseline mem
-h_start = np.array([
-  [0],
-  [0],
-  [1],
-])
+h_start = np.array(
+  [
+    [0],
+    [0],
+    [1],
+  ]
+)
 
 
 def relu(x: np.ndarray) -> np.ndarray:

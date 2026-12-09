@@ -35,8 +35,13 @@ def get_similarity_no_loop(text_features: torch.Tensor, image_features: torch.Te
 
 
 @torch.no_grad()
-def clip_zero_shot_classifier(clip_model: torch.nn.Module, clip_preprocess: Callable, images: list[np.ndarray],
-                              class_texts: list[str], device: str | torch.device):
+def clip_zero_shot_classifier(
+  clip_model: torch.nn.Module,
+  clip_preprocess: Callable,
+  images: list[np.ndarray],
+  class_texts: list[str],
+  device: str | torch.device,
+):
   """Performs zero-shot image classification using a CLIP model.
 
   Args:
@@ -64,7 +69,8 @@ def clip_zero_shot_classifier(clip_model: torch.nn.Module, clip_preprocess: Call
   ############################################################################
   # preprocess, encode images
   preprocessed_images = torch.stack(
-      [clip_preprocess(Image.fromarray(image)) for image in images]).to(device)
+    [clip_preprocess(Image.fromarray(image)) for image in images]
+  ).to(device)
   image_features = clip_model.encode_image(preprocessed_images)  # type: ignore
   # tokenize, encode class texts
   text_tokens = clip.tokenize(class_texts).to(device)
@@ -72,8 +78,7 @@ def clip_zero_shot_classifier(clip_model: torch.nn.Module, clip_preprocess: Call
   similarity = get_similarity_no_loop(text_features, image_features)
   # predicted classes
   predicted_indices = similarity.argmax(dim=0)
-  pred_classes = [class_texts[index]
-                  for index in predicted_indices.cpu().numpy()]
+  pred_classes = [class_texts[index] for index in predicted_indices.cpu().numpy()]
   ############################################################################
   #                             END OF YOUR CODE                             #
   ############################################################################
@@ -87,7 +92,13 @@ class CLIPImageRetriever:
   """
 
   @torch.no_grad()
-  def __init__(self, clip_model: torch.nn.Module, clip_preprocess: Callable, images: list[np.ndarray], device: torch.device | str):
+  def __init__(
+    self,
+    clip_model: torch.nn.Module,
+    clip_preprocess: Callable,
+    images: list[np.ndarray],
+    device: torch.device | str,
+  ):
     """
     Args:
       clip_model (torch.nn.Module): The pre-trained CLIP model.
@@ -106,9 +117,9 @@ class CLIPImageRetriever:
     self.device = device
     # preprocess and encode all images
     preprocessed_images = torch.stack(
-        [clip_preprocess(Image.fromarray(image)) for image in images]).to(device)
-    self.image_features = clip_model.encode_image(
-      preprocessed_images)  # type: ignore
+      [clip_preprocess(Image.fromarray(image)) for image in images]
+    ).to(device)
+    self.image_features = clip_model.encode_image(preprocessed_images)  # type: ignore
 
     ############################################################################
     #                             END OF YOUR CODE                             #
@@ -136,7 +147,8 @@ class CLIPImageRetriever:
     text_features = self.clip_model.encode_text(text_tokens)  # type: ignore
     # compute similarity
     similarity: torch.Tensor = get_similarity_no_loop(
-      text_features, self.image_features)
+      text_features, self.image_features
+    )
     # get top-k indices
     topk = similarity.topk(k=k, dim=1)
     top_indices: list[int] = topk.indices[0].cpu().numpy().tolist()
@@ -149,24 +161,25 @@ class CLIPImageRetriever:
 class DavisDataset:
   def __init__(self):
     self.davis = tensorflow_datasets.load(
-      'davis/480p', split='validation', as_supervised=False)
-    self.img_tsfm = torchvision.transforms.Compose([
-        torchvision.transforms.Resize(
-          (480, 480)), torchvision.transforms.ToTensor(),
-        torchvision.transforms.Normalize(
-          (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
-    ])
+      "davis/480p", split="validation", as_supervised=False
+    )
+    self.img_tsfm = torchvision.transforms.Compose(
+      [
+        torchvision.transforms.Resize((480, 480)),
+        torchvision.transforms.ToTensor(),
+        torchvision.transforms.Normalize((0.485, 0.456, 0.406), (0.229, 0.224, 0.225)),
+      ]
+    )
 
   def get_sample(self, index):
     assert index < len(self.davis)
     ds_iter = iter(tensorflow_datasets.as_numpy(self.davis))
     for _ in range(index + 1):
       video = next(ds_iter)
-    frames = video['video']['frames']  # type: ignore
-    masks = video['video']['segmentations']  # type: ignore
-    video_name = video['metadata']['video_name']  # type: ignore
-    print(
-      f"video {video_name.decode()}  {len(frames)} frames")
+    frames = video["video"]["frames"]  # type: ignore
+    masks = video["video"]["segmentations"]  # type: ignore
+    video_name = video["metadata"]["video_name"]  # type: ignore
+    print(f"video {video_name.decode()}  {len(frames)} frames")
     return frames, masks
 
   def process_frames(self, frames, dino_model, device):
@@ -188,17 +201,20 @@ class DavisDataset:
     res = torch.stack(res).to(device)
     return res
 
-  def mask_frame_overlay(self, processed_mask: torch.Tensor, frame: np.ndarray) -> np.ndarray:
+  def mask_frame_overlay(
+    self, processed_mask: torch.Tensor, frame: np.ndarray
+  ) -> np.ndarray:
     H, W = frame.shape[:2]
     mask = processed_mask.detach().cpu().numpy()
     mask = mask.reshape((60, 60))
-    mask = cv2.resize(
-        mask.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
+    mask = cv2.resize(mask.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
     overlay = create_segmentation_overlay(mask, frame.copy())
     return overlay
 
 
-def create_segmentation_overlay(segmentation_mask: np.ndarray, image: np.ndarray, alpha: float = 0.5) -> np.ndarray:
+def create_segmentation_overlay(
+  segmentation_mask: np.ndarray, image: np.ndarray, alpha: float = 0.5
+) -> np.ndarray:
   """
   Generate a colored segmentation overlay on top of an RGB image.
 
@@ -210,8 +226,9 @@ def create_segmentation_overlay(segmentation_mask: np.ndarray, image: np.ndarray
   Returns:
       np.ndarray: Image with segmentation overlay (shape: (H, W, 3), dtype: uint8).
   """
-  assert segmentation_mask.shape[:2] == image.shape[:
-                                                    2], "Segmentation and image size mismatch"
+  assert segmentation_mask.shape[:2] == image.shape[:2], (
+    "Segmentation and image size mismatch"
+  )
   assert image.dtype == np.uint8, "Image must be of type uint8"
 
   # Generate deterministic colors for each class using a fixed colormap

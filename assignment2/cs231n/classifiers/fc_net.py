@@ -28,16 +28,16 @@ class FullyConnectedNet(object):
   """
 
   def __init__(
-      self,
-      hidden_dims,
-      input_dim=3 * 32 * 32,
-      num_classes=10,
-      dropout_keep_ratio=1,
-      normalization=None,
-      reg=0.0,
-      weight_scale=1e-2,
-      dtype=None,
-      seed=None,
+    self,
+    hidden_dims,
+    input_dim=3 * 32 * 32,
+    num_classes=10,
+    dropout_keep_ratio=1,
+    normalization=None,
+    reg=0.0,
+    weight_scale=1e-2,
+    dtype=None,
+    seed=None,
   ):
     """Initialize a new FullyConnectedNet.
 
@@ -84,19 +84,26 @@ class FullyConnectedNet(object):
 
     for layer in range(self.num_layers - 1):
       # randomly initialize weights
-      self.params['W' + str(layer + 1)] = np.random.normal(.0, weight_scale, (
-        input_dim if layer == 0 else hidden_dims[layer - 1], hidden_dims[layer]))
+      self.params["W" + str(layer + 1)] = np.random.normal(
+        0.0,
+        weight_scale,
+        (
+          input_dim if layer == 0 else hidden_dims[layer - 1],
+          hidden_dims[layer],
+        ),
+      )
       # zero biases
-      self.params['b' + str(layer + 1)] = np.zeros(hidden_dims[layer])
+      self.params["b" + str(layer + 1)] = np.zeros(hidden_dims[layer])
 
-      if self.normalization in ['batchnorm', 'layernorm']:
-        self.params['gamma' + str(layer + 1)] = np.ones(hidden_dims[layer])
-        self.params['beta' + str(layer + 1)] = np.zeros(hidden_dims[layer])
+      if self.normalization in ["batchnorm", "layernorm"]:
+        self.params["gamma" + str(layer + 1)] = np.ones(hidden_dims[layer])
+        self.params["beta" + str(layer + 1)] = np.zeros(hidden_dims[layer])
 
     # initialize the last layer
-    self.params['W' + str(self.num_layers)] = np.random.normal(
-        .0, weight_scale, (hidden_dims[-1], num_classes))
-    self.params['b' + str(self.num_layers)] = np.zeros(num_classes)
+    self.params["W" + str(self.num_layers)] = np.random.normal(
+      0.0, weight_scale, (hidden_dims[-1], num_classes)
+    )
+    self.params["b" + str(self.num_layers)] = np.zeros(num_classes)
 
     ############################################################################
     #                             END OF YOUR CODE                             #
@@ -188,23 +195,23 @@ class FullyConnectedNet(object):
     norm_cache: dict[str, Any]
     for layer in range(self.num_layers - 1):
       a_out, a_cache = affine_forward(
-          layer_input,
-          self.params['W' + str(layer + 1)],
-          self.params['b' + str(layer + 1)],
+        layer_input,
+        self.params["W" + str(layer + 1)],
+        self.params["b" + str(layer + 1)],
       )
-      if self.normalization == 'batchnorm':
+      if self.normalization == "batchnorm":
         norm_out, norm_cache = batchnorm_forward(
-            a_out,
-            self.params['gamma' + str(layer + 1)],
-            self.params['beta' + str(layer + 1)],
-            self.bn_params[layer],
+          a_out,
+          self.params["gamma" + str(layer + 1)],
+          self.params["beta" + str(layer + 1)],
+          self.bn_params[layer],
         )  # type: ignore
-      elif self.normalization == 'layernorm':
+      elif self.normalization == "layernorm":
         norm_out, norm_cache = layernorm_forward(
-            a_out,
-            self.params['gamma' + str(layer + 1)],
-            self.params['beta' + str(layer + 1)],
-            self.bn_params[layer],
+          a_out,
+          self.params["gamma" + str(layer + 1)],
+          self.params["beta" + str(layer + 1)],
+          self.bn_params[layer],
         )  # type: ignore
       else:
         norm_out = a_out
@@ -213,25 +220,27 @@ class FullyConnectedNet(object):
 
       if self.use_dropout:
         layer_input, drop_cache = dropout_forward(
-            relu_out,
-            self.dropout_param,
+          relu_out,
+          self.dropout_param,
         )
       else:
         layer_input = relu_out
         drop_cache = {}
 
-      cache_list.append({
-          'affine': a_cache,
-          'norm': norm_cache,
-          'relu': relu_cache,
-          'dropout': drop_cache,
-      })
+      cache_list.append(
+        {
+          "affine": a_cache,
+          "norm": norm_cache,
+          "relu": relu_cache,
+          "dropout": drop_cache,
+        }
+      )
 
     # last layer(I admit I almost forgot this)
     scores, out_cache = affine_forward(
-        layer_input,
-        self.params['W' + str(self.num_layers)],
-        self.params['b' + str(self.num_layers)],
+      layer_input,
+      self.params["W" + str(self.num_layers)],
+      self.params["b" + str(self.num_layers)],
     )
 
     ############################################################################
@@ -260,13 +269,13 @@ class FullyConnectedNet(object):
     loss, dscores = softmax_loss(scores, y)  # type: ignore
     # add regularization
     for layer in range(self.num_layers):
-      loss += 0.5 * self.reg * np.sum(
-          np.square(self.params['W' + str(layer + 1)]))
+      loss += 0.5 * self.reg * np.sum(np.square(self.params["W" + str(layer + 1)]))
     # last layer
     input_gradient, dW, db = affine_backward(dscores, out_cache)
-    grads['W' + str(self.num_layers)] = dW + \
-        self.reg * self.params['W' + str(self.num_layers)]
-    grads['b' + str(self.num_layers)] = db
+    grads["W" + str(self.num_layers)] = (
+      dW + self.reg * self.params["W" + str(self.num_layers)]
+    )
+    grads["b" + str(self.num_layers)] = db
 
     # # same, ignore dropout and normalization for now
     # # rest of the layers
@@ -282,37 +291,36 @@ class FullyConnectedNet(object):
       # dropout backward
       if self.use_dropout:
         input_gradient = dropout_backward(
-            input_gradient,
-            cache['dropout'],
+          input_gradient,
+          cache["dropout"],
         )
       # relu backward
       input_gradient = relu_backward(
-          input_gradient,  # type: ignore
-          cache['relu'],
+        input_gradient,  # type: ignore
+        cache["relu"],
       )
       # normalization backward
-      if self.normalization == 'batchnorm':
+      if self.normalization == "batchnorm":
         input_gradient, dgamma, dbeta = batchnorm_backward(
-            input_gradient,  # type: ignore
-            cache['norm'],
+          input_gradient,  # type: ignore
+          cache["norm"],
         )
-        grads['gamma' + str(layer + 1)] = dgamma
-        grads['beta' + str(layer + 1)] = dbeta
-      elif self.normalization == 'layernorm':
+        grads["gamma" + str(layer + 1)] = dgamma
+        grads["beta" + str(layer + 1)] = dbeta
+      elif self.normalization == "layernorm":
         input_gradient, dgamma, dbeta = layernorm_backward(
-            input_gradient,
-            cache['norm'],
+          input_gradient,
+          cache["norm"],
         )
-        grads['gamma' + str(layer + 1)] = dgamma
-        grads['beta' + str(layer + 1)] = dbeta
+        grads["gamma" + str(layer + 1)] = dgamma
+        grads["beta" + str(layer + 1)] = dbeta
       # affine backward
       input_gradient, dW, db = affine_backward(
-          input_gradient,
-          cache['affine'],
+        input_gradient,
+        cache["affine"],
       )
-      grads['W' + str(layer + 1)] = dW + self.reg * \
-          self.params['W' + str(layer + 1)]
-      grads['b' + str(layer + 1)] = db
+      grads["W" + str(layer + 1)] = dW + self.reg * self.params["W" + str(layer + 1)]
+      grads["b" + str(layer + 1)] = db
 
     ############################################################################
     #                             END OF YOUR CODE                             #

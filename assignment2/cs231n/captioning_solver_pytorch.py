@@ -75,8 +75,7 @@ class CaptioningSolverPytorch(object):
 
     self.print_every = kwargs.pop("print_every", 10)
     self.verbose = kwargs.pop("verbose", True)
-    self.optim = torch.optim.Adam(
-      list(model.params.values()), self.learning_rate)
+    self.optim = torch.optim.Adam(list(model.params.values()), self.learning_rate)
 
     # Throw an error if there are extra keyword arguments
     if len(kwargs) > 0:
@@ -101,7 +100,7 @@ class CaptioningSolverPytorch(object):
     """
     # Make a minibatch of training data
     minibatch = sample_coco_minibatch(
-        self.data, batch_size=self.batch_size, split="train"
+      self.data, batch_size=self.batch_size, split="train"
     )
     captions, features, urls = minibatch
 
@@ -130,8 +129,8 @@ class CaptioningSolverPytorch(object):
       # Maybe print training loss
       if self.verbose and t % self.print_every == 0:
         print(
-            "(Iteration %d / %d) loss: %f"
-            % (t + 1, num_iterations, self.loss_history[-1])
+          "(Iteration %d / %d) loss: %f"
+          % (t + 1, num_iterations, self.loss_history[-1])
         )
 
       # At the end of every epoch, increment the epoch counter.

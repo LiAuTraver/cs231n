@@ -20,8 +20,8 @@ def default(val, d) -> int:
 def Upsample(dim, dim_out=None):
   """Upsample the image feature resolution a factor of 2."""
   return torch.nn.Sequential(
-      torch.nn.Upsample(scale_factor=2, mode="bilinear"),
-      torch.nn.Conv2d(dim, default(dim_out, dim), 3, padding=1),
+    torch.nn.Upsample(scale_factor=2, mode="bilinear"),
+    torch.nn.Conv2d(dim, default(dim_out, dim), 3, padding=1),
   )
 
 
@@ -92,16 +92,16 @@ class ResnetBlock(torch.nn.Module):
     self.context_dim = context_dim
 
     self.mlp = (
-        torch.nn.Sequential(
-          torch.nn.GELU(), torch.nn.Linear(context_dim, dim_out * 2))
-        if exists(context_dim)
-        else None
+      torch.nn.Sequential(torch.nn.GELU(), torch.nn.Linear(context_dim, dim_out * 2))
+      if exists(context_dim)
+      else None
     )
 
     self.block1 = Block(dim, dim_out)
     self.block2 = Block(dim_out, dim_out)
-    self.res_conv = torch.nn.Conv2d(
-      dim, dim_out, 1) if dim != dim_out else torch.nn.Identity()
+    self.res_conv = (
+      torch.nn.Conv2d(dim, dim_out, 1) if dim != dim_out else torch.nn.Identity()
+    )
     self.dropout = torch.nn.Dropout(0.1)
 
   def forward(self, x, context=None):
@@ -120,12 +120,12 @@ class ResnetBlock(torch.nn.Module):
 
 class Unet(torch.nn.Module):
   def __init__(
-      self,
-      dim: int,
-      condition_dim: int,
-      dim_mults=(1, 2, 4, 8),
-      channels=3,
-      uncond_prob=0.2,
+    self,
+    dim: int,
+    condition_dim: int,
+    dim_mults=(1, 2, 4, 8),
+    channels=3,
+    uncond_prob=0.2,
   ):
     super().__init__()
 
@@ -144,18 +144,18 @@ class Unet(torch.nn.Module):
     # Encoding timestep as context
     context_dim = dim * 4
     self.time_mlp = torch.nn.Sequential(
-        SinusoidalPosEmb(dim),
-        torch.nn.Linear(dim, context_dim),
-        torch.nn.GELU(),
-        torch.nn.Linear(context_dim, context_dim),
+      SinusoidalPosEmb(dim),
+      torch.nn.Linear(dim, context_dim),
+      torch.nn.GELU(),
+      torch.nn.Linear(context_dim, context_dim),
     )
 
     # Encoding condition (i.e. text embedding) as context
     self.condition_dim = condition_dim
     self.condition_mlp = torch.nn.Sequential(
-        torch.nn.Linear(condition_dim, context_dim),
-        torch.nn.GELU(),
-        torch.nn.Linear(context_dim, context_dim),
+      torch.nn.Linear(condition_dim, context_dim),
+      torch.nn.GELU(),
+      torch.nn.Linear(context_dim, context_dim),
     )
 
     # Probability of dropping the condition during training
@@ -210,16 +210,15 @@ class Unet(torch.nn.Module):
       # (dim_in, h/2, w/2) -> (dim_out, h, w)
       up_block.append(Upsample(dim_in, dim_out))
       # there's a skip connection, so input channels =  cat(current, skipped) = 2 * dim_out
-      up_block.append(ResnetBlock(
-        2 * dim_out, dim_out, context_dim=context_dim))
-      up_block.append(ResnetBlock(
-        2 * dim_out, dim_out, context_dim=context_dim))
+      up_block.append(ResnetBlock(2 * dim_out, dim_out, context_dim=context_dim))
+      up_block.append(ResnetBlock(2 * dim_out, dim_out, context_dim=context_dim))
       ##################################################################
       self.ups.append(up_block)
       ##################################################################
 
     # Final convolution to map to the output channels
     self.final_conv = torch.nn.Conv2d(dim, channels, 1)
+
   def cfg_forward(self, x: torch.Tensor, time: torch.Tensor, model_kwargs: dict = {}):
     """Classifier-free guidance forward pass. model_kwargs should contain `cfg_scale`."""
 

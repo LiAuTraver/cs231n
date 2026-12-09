@@ -191,17 +191,17 @@ class Solver(object):
     if self.checkpoint_name is None:
       return
     checkpoint = {
-        "model": self.model,
-        "update_rule": self.update_rule,
-        "lr_decay": self.lr_decay,
-        "optim_config": self.optim_config,
-        "batch_size": self.batch_size,
-        "num_train_samples": self.num_train_samples,
-        "num_val_samples": self.num_val_samples,
-        "epoch": self.epoch,
-        "loss_history": self.loss_history,
-        "train_acc_history": self.train_acc_history,
-        "val_acc_history": self.val_acc_history,
+      "model": self.model,
+      "update_rule": self.update_rule,
+      "lr_decay": self.lr_decay,
+      "optim_config": self.optim_config,
+      "batch_size": self.batch_size,
+      "num_train_samples": self.num_train_samples,
+      "num_val_samples": self.num_val_samples,
+      "epoch": self.epoch,
+      "loss_history": self.loss_history,
+      "train_acc_history": self.train_acc_history,
+      "val_acc_history": self.val_acc_history,
     }
     filename = "%s_epoch_%d.pkl" % (self.checkpoint_name, self.epoch)
     if self.verbose:
@@ -263,8 +263,8 @@ class Solver(object):
       # Maybe print training loss
       if self.verbose and t % self.print_every == 0:
         print(
-            "(Iteration %d / %d) loss: %f"
-            % (t + 1, num_iterations, self.loss_history[-1])
+          "(Iteration %d / %d) loss: %f"
+          % (t + 1, num_iterations, self.loss_history[-1])
         )
 
       # At the end of every epoch, increment the epoch counter and decay
@@ -281,10 +281,10 @@ class Solver(object):
       last_it = t == num_iterations - 1
       if first_it or last_it or epoch_end:
         train_acc = self.check_accuracy(
-            self.X_train, self.y_train, num_samples=self.num_train_samples
+          self.X_train, self.y_train, num_samples=self.num_train_samples
         )
         val_acc = self.check_accuracy(
-            self.X_val, self.y_val, num_samples=self.num_val_samples
+          self.X_val, self.y_val, num_samples=self.num_val_samples
         )
         self.train_acc_history.append(train_acc)
         self.val_acc_history.append(val_acc)
@@ -292,8 +292,8 @@ class Solver(object):
 
         if self.verbose:
           print(
-              "(Epoch %d / %d) train acc: %f; val_acc: %f"
-              % (self.epoch, self.num_epochs, train_acc, val_acc)
+            "(Epoch %d / %d) train acc: %f; val_acc: %f"
+            % (self.epoch, self.num_epochs, train_acc, val_acc)
           )
 
         # Keep track of the best model

@@ -5,7 +5,7 @@ from past.builtins import xrange
 
 
 class KNearestNeighbor(object):
-  """ a kNN classifier with L2 distance """
+  """a kNN classifier with L2 distance"""
 
   def __init__(self):
     pass
@@ -128,8 +128,9 @@ class KNearestNeighbor(object):
     squared_trains = np.sum(self.X_train**2, axis=1)
     dot_prod = X @ self.X_train.T
 
-    squared_dists = squared_tests[:, np.newaxis] + \
-        squared_trains[np.newaxis, :] - 2 * dot_prod
+    squared_dists = (
+      squared_tests[:, np.newaxis] + squared_trains[np.newaxis, :] - 2 * dot_prod
+    )
     dists = np.sqrt(np.maximum(squared_dists, 0))
     return dists
 

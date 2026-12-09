@@ -15,7 +15,7 @@ def load_pickle(f):
 
 
 def load_CIFAR_batch(filename):
-  """ load single batch of cifar """
+  """load single batch of cifar"""
   with open(filename, "rb") as f:
     datadict = load_pickle(f)
     X = datadict["data"]
@@ -26,7 +26,7 @@ def load_CIFAR_batch(filename):
 
 
 def load_CIFAR10(ROOT):
-  """ load all of cifar """
+  """load all of cifar"""
   xs = []
   ys = []
   for b in range(1, 6):
@@ -42,7 +42,7 @@ def load_CIFAR10(ROOT):
 
 
 def get_CIFAR10_data(
-    num_training=49000, num_validation=1000, num_test=1000, subtract_mean=True
+  num_training=49000, num_validation=1000, num_test=1000, subtract_mean=True
 ):
   """
   Load the CIFAR-10 dataset from disk and perform preprocessing to prepare
@@ -50,9 +50,7 @@ def get_CIFAR10_data(
   condensed to a single function.
   """
   # Load the raw CIFAR-10 data
-  cifar10_dir = os.path.join(
-      os.path.dirname(__file__), "datasets/cifar-10-batches-py"
-  )
+  cifar10_dir = os.path.join(os.path.dirname(__file__), "datasets/cifar-10-batches-py")
   X_train, y_train, X_test, y_test = load_CIFAR10(cifar10_dir)
 
   # Subsample the data
@@ -80,12 +78,12 @@ def get_CIFAR10_data(
 
   # Package data into a dictionary
   return {
-      "X_train": X_train,
-      "y_train": y_train,
-      "X_val": X_val,
-      "y_val": y_val,
-      "X_test": X_test,
-      "y_test": y_test,
+    "X_train": X_train,
+    "y_train": y_train,
+    "X_val": X_val,
+    "y_val": y_val,
+    "X_test": X_test,
+    "y_test": y_test,
   }
 
 
@@ -123,8 +121,10 @@ def load_tiny_imagenet(path, dtype=np.float32, subtract_mean=True):
   with open(os.path.join(path, "words.txt"), "r") as f:
     wnid_to_words = dict(line.split("\t") for line in f)
     for wnid, words in wnid_to_words.items():
-      wnid_to_words[wnid] = [w.strip()  # type: ignore
-                             for w in words.split(",")]
+      wnid_to_words[wnid] = [
+        w.strip()  # type: ignore
+        for w in words.split(",")
+      ]
   class_names = [wnid_to_words[wnid] for wnid in wnids]
 
   # Next load training data.
@@ -193,8 +193,7 @@ def load_tiny_imagenet(path, dtype=np.float32, subtract_mean=True):
       for line in f:
         line = line.split("\t")
         img_file_to_wnid[line[0]] = line[1]
-    y_test = [wnid_to_label[img_file_to_wnid[img_file]]
-              for img_file in img_files]
+    y_test = [wnid_to_label[img_file_to_wnid[img_file]] for img_file in img_files]
     y_test = np.array(y_test)
 
   mean_image = X_train.mean(axis=0)
@@ -204,15 +203,15 @@ def load_tiny_imagenet(path, dtype=np.float32, subtract_mean=True):
     X_test -= mean_image[None]
 
   return {
-      "class_names": class_names,
-      "X_train": X_train,
-      "y_train": y_train,
-      "X_val": X_val,
-      "y_val": y_val,
-      "X_test": X_test,
-      "y_test": y_test,
-      "class_names": class_names,
-      "mean_image": mean_image,
+    "class_names": class_names,
+    "X_train": X_train,
+    "y_train": y_train,
+    "X_val": X_val,
+    "y_val": y_val,
+    "X_test": X_test,
+    "y_test": y_test,
+    "class_names": class_names,
+    "mean_image": mean_image,
   }
 
 
@@ -250,9 +249,7 @@ def load_imagenet_val(num=None):
   - y: numpy array of integer image labels, shape [num]
   - class_names: dict mapping integer label to class name
   """
-  imagenet_fn = os.path.join(
-      os.path.dirname(__file__), "datasets/imagenet_val_25.npz"
-  )
+  imagenet_fn = os.path.join(os.path.dirname(__file__), "datasets/imagenet_val_25.npz")
   if not os.path.isfile(imagenet_fn):
     print("file %s not found" % imagenet_fn)
     print("Run the following:")

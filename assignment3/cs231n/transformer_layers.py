@@ -37,8 +37,9 @@ class PositionalEncoding(torch.nn.Module):
     ############################################################################
     # unsqueeze(pos) add `1` at pos
     row = torch.arange(0, max_len).unsqueeze(1)  # (max_len, 1)
-    div_term = torch.exp(torch.arange(0, embed_dim, 2) *
-                         (-torch.log(torch.tensor(10000.0)) / embed_dim))
+    div_term = torch.exp(
+      torch.arange(0, embed_dim, 2) * (-torch.log(torch.tensor(10000.0)) / embed_dim)
+    )
     pe[0, :, 0::2] = torch.sin(row * div_term)
     pe[0, :, 1::2] = torch.cos(row * div_term)
     ############################################################################
@@ -47,7 +48,7 @@ class PositionalEncoding(torch.nn.Module):
 
     # Make sure the positional encodings will be saved with the model
     # parameters (mostly for completeness).
-    self.register_buffer('pe', pe)
+    self.register_buffer("pe", pe)
 
   def forward(self, x: torch.Tensor):
     """
@@ -117,7 +118,13 @@ class MultiHeadAttention(torch.nn.Module):
     self.emd_dim: int = embed_dim
     self.head_dim: int = self.emd_dim // self.n_head
 
-  def forward(self, query: torch.Tensor, key: torch.Tensor, value: torch.Tensor, attn_mask=None):
+  def forward(
+    self,
+    query: torch.Tensor,
+    key: torch.Tensor,
+    value: torch.Tensor,
+    attn_mask=None,
+  ):
     """
     Calculate the masked attention output for the provided data, computing
     all attention heads in parallel.
@@ -171,7 +178,7 @@ class MultiHeadAttention(torch.nn.Module):
     # scores
     # (N, H, S, HE) @ (N, H, HE, T) -> (N, H, S, T)
     alpha: torch.Tensor = Q @ K.transpose(-2, -1)
-    alpha = alpha / (HE ** 0.5)
+    alpha = alpha / (HE**0.5)
 
     # masking
     if attn_mask is not None:
@@ -179,7 +186,7 @@ class MultiHeadAttention(torch.nn.Module):
         # line below was provided by Gemini -- vvv Cuz idk how to broadcast it correctly and maybe this is the correct way.
         # ensure mask is broadcastable to (N, H, S, T)
         attn_mask = attn_mask.unsqueeze(0).unsqueeze(0)
-      alpha = alpha.masked_fill(attn_mask == 0, float('-inf'))
+      alpha = alpha.masked_fill(attn_mask == 0, float("-inf"))
 
     # softmax over keys(dim T)
     # (N, H, S, T)
@@ -331,7 +338,9 @@ class PatchEmbedding(torch.nn.Module):
     self.in_channels = in_channels
     self.embed_dim = embed_dim
 
-    assert img_size % patch_size == 0, "Image dimensions must be divisible by the patch size."
+    assert img_size % patch_size == 0, (
+      "Image dimensions must be divisible by the patch size."
+    )
 
     self.num_patches = (img_size // patch_size) ** 2
     self.patch_dim = patch_size * patch_size * in_channels
@@ -350,7 +359,9 @@ class PatchEmbedding(torch.nn.Module):
     - out: Patch embeddings with shape (N, num_patches, embed_dim)
     """
     N, C, H, W = x.shape
-    assert H == self.img_size and W == self.img_size, f"Expected image size ({self.img_size}, {self.img_size}), but got ({H}, {W})"
+    assert H == self.img_size and W == self.img_size, (
+      f"Expected image size ({self.img_size}, {self.img_size}), but got ({H}, {W})"
+    )
     assert C == self.in_channels
 
     ############################################################################
@@ -362,11 +373,18 @@ class PatchEmbedding(torch.nn.Module):
     # using the projection layer.                                              #
     ############################################################################
     # (N, C, H/PS, PS, W/PS, PS)
-    patched = x.view(N, C, H // self.patch_size, self.patch_size,
-                     W // self.patch_size, self.patch_size)
+    patched = x.view(
+      N,
+      C,
+      H // self.patch_size,
+      self.patch_size,
+      W // self.patch_size,
+      self.patch_size,
+    )
     patched = patched.permute(0, 2, 4, 1, 3, 5)  # (N, H/PS, W/PS, C, PS, PS)
-    patched = patched.reshape(N, self.num_patches, C, self.patch_size, self.patch_size).reshape(
-      N, self.num_patches, self.patch_dim)  # (N, num_patches, patch_dim)
+    patched = patched.reshape(
+      N, self.num_patches, C, self.patch_size, self.patch_size
+    ).reshape(N, self.num_patches, self.patch_dim)  # (N, num_patches, patch_dim)
     out: torch.Tensor = self.proj(patched)  # (N, num_patches, embed_dim)
     ############################################################################
     #                             END OF YOUR CODE                             #

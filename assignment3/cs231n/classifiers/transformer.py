@@ -17,8 +17,15 @@ class CaptioningTransformer(nn.Module):
   operates on minibatches of size N.
   """
 
-  def __init__(self, word_to_idx, input_dim, wordvec_dim, num_heads=4,
-               num_layers=2, max_length=50):
+  def __init__(
+    self,
+    word_to_idx,
+    input_dim,
+    wordvec_dim,
+    num_heads=4,
+    num_layers=2,
+    max_length=50,
+  ):
     """
     Construct a new CaptioningTransformer instance.
 
@@ -40,13 +47,10 @@ class CaptioningTransformer(nn.Module):
     self._end = word_to_idx.get("<END>", None)
 
     self.visual_projection = nn.Linear(input_dim, wordvec_dim)
-    self.embedding = nn.Embedding(
-      vocab_size, wordvec_dim, padding_idx=self._null)
-    self.positional_encoding = PositionalEncoding(
-      wordvec_dim, max_len=max_length)
+    self.embedding = nn.Embedding(vocab_size, wordvec_dim, padding_idx=self._null)
+    self.positional_encoding = PositionalEncoding(wordvec_dim, max_len=max_length)
 
-    decoder_layer = TransformerDecoderLayer(
-      input_dim=wordvec_dim, num_heads=num_heads)
+    decoder_layer = TransformerDecoderLayer(input_dim=wordvec_dim, num_heads=num_heads)
     self.transformer = TransformerDecoder(decoder_layer, num_layers=num_layers)
     self.apply(self._init_weights)
 
@@ -131,7 +135,6 @@ class CaptioningTransformer(nn.Module):
       partial_caption = partial_caption.unsqueeze(1)
 
       for t in range(max_length):
-
         # Predict the next token (ignoring all other time steps).
         output_logits = self.forward(features, partial_caption)
         output_logits = output_logits[:, -1, :]
@@ -188,9 +191,18 @@ class VisionTransformer(nn.Module):
   Vision Transformer (ViT) implementation.
   """
 
-  def __init__(self, img_size=32, patch_size=8, in_channels=3,
-               embed_dim=128, num_layers=6, num_heads=4,
-               dim_feedforward=256, num_classes=10, dropout=0.1):
+  def __init__(
+    self,
+    img_size=32,
+    patch_size=8,
+    in_channels=3,
+    embed_dim=128,
+    num_layers=6,
+    num_heads=4,
+    dim_feedforward=256,
+    num_classes=10,
+    dropout=0.1,
+  ):
     """
     Inputs:
      - img_size: Size of input image (assumed square).
@@ -205,12 +217,12 @@ class VisionTransformer(nn.Module):
     """
     super().__init__()
     self.num_classes = num_classes
-    self.patch_embed = PatchEmbedding(
-      img_size, patch_size, in_channels, embed_dim)
+    self.patch_embed = PatchEmbedding(img_size, patch_size, in_channels, embed_dim)
     self.positional_encoding = PositionalEncoding(embed_dim, dropout=dropout)
 
     encoder_layer = TransformerEncoderLayer(
-      embed_dim, num_heads, dim_feedforward, dropout)
+      embed_dim, num_heads, dim_feedforward, dropout
+    )
     self.transformer = TransformerEncoder(encoder_layer, num_layers=num_layers)
 
     # Final classification layer to predict class scores from pooled token.

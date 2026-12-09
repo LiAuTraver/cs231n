@@ -112,7 +112,9 @@ Below take the last assignment of `PyTorch.ipynb` as an example.
 Before any tuning, verify setup: overfit a tiny batch (5-10 samples):
 
 ```python
-tiny_loader = DataLoader(cifar10_train, batch_size=10, sampler=sampler.SubsetRandomSampler(range(10)))
+tiny_loader = DataLoader(
+  cifar10_train, batch_size=10, sampler=sampler.SubsetRandomSampler(range(10))
+)
 ```
 
 Train for 50-100 iterations with `lr=1e-3`, goal: Training $loss \to 0$, $accuracy \to 100%$, if this fails, probably bug in model, loss, or data.
@@ -130,18 +132,18 @@ losses = []
 lr = 1e-6
 model.train()
 for i, (x, y) in enumerate(loader_train):
-    if i > 200: break  # iterations enough
+  if i > 200:
+    break  # iterations enough
 
-    optimizer = torch.optim.SGD(model.parameters(), lr=lr)
-    optimizer.zero_grad()
-    loss = torch.nn.functional.cross_entropy(model(x.to(device)), y.to(device))
-    loss.backward()
-    optimizer.step()
+  optimizer = torch.optim.SGD(model.parameters(), lr=lr)
+  optimizer.zero_grad()
+  loss = torch.nn.functional.cross_entropy(model(x.to(device)), y.to(device))
+  loss.backward()
+  optimizer.step()
 
-    lrs.append(lr)
-    losses.append(loss.item())
-    lr *= 1.1  # exponential growth
-
+  lrs.append(lr)
+  losses.append(loss.item())
+  lr *= 1.1  # exponential growth
 ```
 
 Plot `log(lr)` vs loss, pick learning rate where loss drops fastest (i.e., steepest negative slope). Usually it's `1/10` of the learning rate where loss starts exploding.
@@ -157,21 +159,20 @@ Test a few combinations on **1-2 epochs** only.
 
 ```python
 configs = [
-    {'opt': 'sgd', 'lr': 1e-1, 'momentum': 0.9, 'wd': 5e-4},
-    {'opt': 'sgd', 'lr': 1e-2, 'momentum': 0.9, 'wd': 5e-4},
-    {'opt': 'adam', 'lr': 3e-4, 'wd': 5e-4},
-    {'opt': 'adam', 'lr': 1e-3, 'wd': 0},
+  {"opt": "sgd", "lr": 1e-1, "momentum": 0.9, "wd": 5e-4},
+  {"opt": "sgd", "lr": 1e-2, "momentum": 0.9, "wd": 5e-4},
+  {"opt": "adam", "lr": 3e-4, "wd": 5e-4},
+  {"opt": "adam", "lr": 1e-3, "wd": 0},
 ]
 
 results = {}
 for cfg in configs:
-    model = build_model()  # fresh start
-    optimizer = build_optimizer(model, cfg)
-    train(model, optimizer, epochs=2)
-    val_acc = check_accuracy(loader_val, model)
-    results[str(cfg)] = val_acc
-    print(f"{cfg} → {val_acc:.2%}")
-
+  model = build_model()  # fresh start
+  optimizer = build_optimizer(model, cfg)
+  train(model, optimizer, epochs=2)
+  val_acc = check_accuracy(loader_val, model)
+  results[str(cfg)] = val_acc
+  print(f"{cfg} → {val_acc:.2%}")
 ```
 
 Pick top 2-3 configs, and **look for**:
@@ -194,7 +195,9 @@ scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=30, gamma=0.1)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
 
 # 3. ReduceLROnPlateau (adaptive, safe)
-scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, 'min', patience=5, factor=0.5)
+scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+  optimizer, "min", patience=5, factor=0.5
+)
 # Halves learning rate if val loss doesn't improve for 5 epochs.
 ```
 
@@ -202,21 +205,21 @@ Integrate into training.
 
 ```python
 def train_with_scheduler(model, optimizer, scheduler, epochs=10):
-    for epoch in range(epochs):
-        for x, y in loader_train:
-            optimizer.zero_grad()
-            loss = F.cross_entropy(model(x.to(device)), y.to(device))
-            loss.backward()
-            optimizer.step()
+  for epoch in range(epochs):
+    for x, y in loader_train:
+      optimizer.zero_grad()
+      loss = F.cross_entropy(model(x.to(device)), y.to(device))
+      loss.backward()
+      optimizer.step()
 
-        # StepLR, CosineAnnealingLR: step scheduler once per epoch
-        scheduler.step()
+    # StepLR, CosineAnnealingLR: step scheduler once per epoch
+    scheduler.step()
 
-        # ReduceLROnPlateau: step based on val loss
-        # val_loss = evaluate(model, loader_val)
-        # scheduler.step(val_loss)
+    # ReduceLROnPlateau: step based on val loss
+    # val_loss = evaluate(model, loader_val)
+    # scheduler.step(val_loss)
 
-        print(f"Epoch {epoch}, LR: {optimizer.param_groups[0]['lr']:.6f}")
+    print(f"Epoch {epoch}, LR: {optimizer.param_groups[0]['lr']:.6f}")
 ```
 
 ### Architecture-Specific Rules
@@ -239,6 +242,7 @@ def train_with_scheduler(model, optimizer, scheduler, epochs=10):
 
   ```python
   import wandb
+
   wandb.init(project="cifar10-tuning")
   wandb.config.update({"lr": 1e-3, "optimizer": "adam"})
 
@@ -256,16 +260,18 @@ def train_with_scheduler(model, optimizer, scheduler, epochs=10):
   ```python
   import optuna
 
+
   def objective(trial):
-      lr = trial.suggest_loguniform('lr', 1e-5, 1e-1)
-      wd = trial.suggest_loguniform('wd', 1e-6, 1e-3)
+    lr = trial.suggest_loguniform("lr", 1e-5, 1e-1)
+    wd = trial.suggest_loguniform("wd", 1e-6, 1e-3)
 
-      model = build_model()
-      optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
-      val_acc = train_and_eval(model, optimizer, epochs=5)
-      return val_acc
+    model = build_model()
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
+    val_acc = train_and_eval(model, optimizer, epochs=5)
+    return val_acc
 
-  study = optuna.create_study(direction='maximize')
+
+  study = optuna.create_study(direction="maximize")
   study.optimize(objective, n_trials=50)  # tries 50 combinations
   print(study.best_params)
   ```
@@ -297,20 +303,19 @@ Start here, then tweak 2~3 for our own architecture maybe?
 print_every = 10
 
 model = torch.nn.Sequential(
-    torch.nn.Conv2d(3, 32, 5, padding=2),
-    torch.nn.BatchNorm2d(32),
-    torch.nn.ReLU(),
-    torch.nn.Conv2d(32, 64, 3, padding=1),
-    torch.nn.BatchNorm2d(64),
-    torch.nn.ReLU(),
-    torch.nn.MaxPool2d(2),
-    torch.nn.Conv2d(64, 128, 5, padding=2),
-    torch.nn.BatchNorm2d(128),
-    torch.nn.ReLU(),
-    torch.nn.MaxPool2d(2),
-    Flatten(),
-    torch.nn.Linear(128 * 8 * 8, 10)
+  torch.nn.Conv2d(3, 32, 5, padding=2),
+  torch.nn.BatchNorm2d(32),
+  torch.nn.ReLU(),
+  torch.nn.Conv2d(32, 64, 3, padding=1),
+  torch.nn.BatchNorm2d(64),
+  torch.nn.ReLU(),
+  torch.nn.MaxPool2d(2),
+  torch.nn.Conv2d(64, 128, 5, padding=2),
+  torch.nn.BatchNorm2d(128),
+  torch.nn.ReLU(),
+  torch.nn.MaxPool2d(2),
+  Flatten(),
+  torch.nn.Linear(128 * 8 * 8, 10),
 )
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
-
 ```

@@ -1,5 +1,5 @@
-"""This file defines layer types that are commonly used for recurrent neural networks.
-"""
+"""This file defines layer types that are commonly used for recurrent neural networks."""
+
 import torch
 
 
@@ -23,7 +23,13 @@ def affine_forward(x, w, b):
   return out
 
 
-def rnn_step_forward(x: torch.Tensor, prev_h: torch.Tensor, Wx: torch.Tensor, Wh: torch.Tensor, b: torch.Tensor):
+def rnn_step_forward(
+  x: torch.Tensor,
+  prev_h: torch.Tensor,
+  Wx: torch.Tensor,
+  Wh: torch.Tensor,
+  b: torch.Tensor,
+):
   """Run the forward pass for a single timestep of a vanilla RNN using a tanh activation function.
 
   The input data has dimension D, the hidden state has dimension H,
@@ -43,15 +49,20 @@ def rnn_step_forward(x: torch.Tensor, prev_h: torch.Tensor, Wx: torch.Tensor, Wh
   # TODO: Implement a single forward step for the vanilla RNN.                 #
   ##############################################################################
   # activation function: tanh, idk why but only this passed; ipynb did not give hint here?
-  next_h: torch.Tensor = torch.tanh(
-    x @ Wx + prev_h @ Wh + b)
+  next_h: torch.Tensor = torch.tanh(x @ Wx + prev_h @ Wh + b)
   ##############################################################################
   #                               END OF YOUR CODE                             #
   ##############################################################################
   return next_h
 
 
-def rnn_forward(x: torch.Tensor, h0: torch.Tensor, Wx: torch.Tensor, Wh: torch.Tensor, b: torch.Tensor):
+def rnn_forward(
+  x: torch.Tensor,
+  h0: torch.Tensor,
+  Wx: torch.Tensor,
+  Wh: torch.Tensor,
+  b: torch.Tensor,
+):
   """Run a vanilla RNN forward on an entire sequence of data.
 
   We assume an input sequence composed of T vectors, each of dimension D. The RNN uses a hidden
@@ -249,8 +260,7 @@ def temporal_softmax_loss(x, y, mask, verbose=False):
   y_flat = y.reshape(N * T)
   mask_flat = mask.reshape(N * T)
 
-  loss = torch.nn.functional.cross_entropy(
-    x_flat, y_flat.long(), reduction='none')
+  loss = torch.nn.functional.cross_entropy(x_flat, y_flat.long(), reduction="none")
   loss = loss * mask_flat.float()
   loss = loss.sum() / N
 

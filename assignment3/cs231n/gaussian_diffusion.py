@@ -10,13 +10,13 @@ import tqdm.asyncio
 
 class GaussianDiffusion(torch.nn.Module):
   def __init__(
-      self,
-      model,
-      *,
-      image_size: int,
-      timesteps: int = 1000,
-      objective: str = "pred_noise",
-      beta_schedule: str = "sigmoid",
+    self,
+    model,
+    *,
+    image_size: int,
+    timesteps: int = 1000,
+    objective: str = "pred_noise",
+    beta_schedule: str = "sigmoid",
   ):
     super().__init__()
 
@@ -25,9 +25,11 @@ class GaussianDiffusion(torch.nn.Module):
     self.image_size: int = image_size
     self.objective: str = objective
     assert objective in {
-        "pred_noise",
-        "pred_x_start",
-    }, "objective must be either pred_noise (predict noise) or pred_x_start (predict image start)"
+      "pred_noise",
+      "pred_x_start",
+    }, (
+      "objective must be either pred_noise (predict noise) or pred_x_start (predict image start)"
+    )
 
     # A helper function to register some constants as buffers to ensure that
     # they are on the same device as model parameters.
@@ -54,9 +56,7 @@ class GaussianDiffusion(torch.nn.Module):
     # where noise is sampled from N(0, 1)
     #############################################################################
     register_buffer("sqrt_alphas_cumprod", torch.sqrt(alphas_cumprod))
-    register_buffer(
-        "sqrt_one_minus_alphas_cumprod", torch.sqrt(1.0 - alphas_cumprod)
-    )
+    register_buffer("sqrt_one_minus_alphas_cumprod", torch.sqrt(1.0 - alphas_cumprod))
     # register_buffer("sqrt_recip_alphas_cumprod", torch.sqrt(1.0 / alphas_cumprod))
     # register_buffer(
     #     "sqrt_recipm1_alphas_cumprod", torch.sqrt(1.0 / alphas_cumprod - 1)
@@ -67,14 +67,15 @@ class GaussianDiffusion(torch.nn.Module):
     #############################################################################
     # alpha_bar_{t-1}
     alphas_cumprod_prev = torch.nn.functional.pad(
-      alphas_cumprod[:-1], (1, 0), value=1.0)
-    register_buffer(
-        "posterior_mean_coef1",
-        betas * torch.sqrt(alphas_cumprod_prev) / (1.0 - alphas_cumprod),
+      alphas_cumprod[:-1], (1, 0), value=1.0
     )
     register_buffer(
-        "posterior_mean_coef2",
-        (1.0 - alphas_cumprod_prev) * torch.sqrt(alphas) / (1.0 - alphas_cumprod),
+      "posterior_mean_coef1",
+      betas * torch.sqrt(alphas_cumprod_prev) / (1.0 - alphas_cumprod),
+    )
+    register_buffer(
+      "posterior_mean_coef2",
+      (1.0 - alphas_cumprod_prev) * torch.sqrt(alphas) / (1.0 - alphas_cumprod),
     )
     posterior_var = betas * (1.0 - alphas_cumprod_prev) / (1.0 - alphas_cumprod)
     posterior_std = torch.sqrt(posterior_var.clamp(min=1e-20))
@@ -93,7 +94,9 @@ class GaussianDiffusion(torch.nn.Module):
   def unnormalize(self, img):
     return (img + 1) * 0.5
 
-  def predict_start_from_noise(self, x_t: torch.Tensor, t: torch.Tensor, noise: torch.Tensor):
+  def predict_start_from_noise(
+    self, x_t: torch.Tensor, t: torch.Tensor, noise: torch.Tensor
+  ):
     """Get x_start from x_t and noise according to Eq. (14) of the paper.
     Args:
         x_t: (b, *) tensor. Noisy image.
@@ -108,12 +111,15 @@ class GaussianDiffusion(torch.nn.Module):
     # Look at the coeffs in `__init__` method and use the `extract` function.
     ####################################################################
     # ^^^ comment was misleading, we only need Eq.(4) here
-    x_start: torch.Tensor = (x_t - extract(self.sqrt_one_minus_alphas_cumprod, t, x_t.shape) * noise) \
-        / extract(self.sqrt_alphas_cumprod, t, x_t.shape)
+    x_start: torch.Tensor = (
+      x_t - extract(self.sqrt_one_minus_alphas_cumprod, t, x_t.shape) * noise
+    ) / extract(self.sqrt_alphas_cumprod, t, x_t.shape)
     ####################################################################
     return x_start
 
-  def predict_noise_from_start(self, x_t: torch.Tensor, t: torch.Tensor, x_start: torch.Tensor):
+  def predict_noise_from_start(
+    self, x_t: torch.Tensor, t: torch.Tensor, x_start: torch.Tensor
+  ):
     """Get noise from x_t and x_start according to Eq. (14) of the paper.
     Args:
         x_t: (b, *) tensor. Noisy image.
@@ -128,8 +134,9 @@ class GaussianDiffusion(torch.nn.Module):
     # Look at the coeffs in `__init__` method and use the `extract` function.
     ####################################################################
     # ^^^ misleading too, also `x_start` is passed in, not to solve for
-    pred_noise: torch.Tensor = (x_t - extract(self.sqrt_alphas_cumprod, t, x_t.shape) *
-                                x_start) / extract(self.sqrt_one_minus_alphas_cumprod, t, x_t.shape)
+    pred_noise: torch.Tensor = (
+      x_t - extract(self.sqrt_alphas_cumprod, t, x_t.shape) * x_start
+    ) / extract(self.sqrt_one_minus_alphas_cumprod, t, x_t.shape)
     ####################################################################
     return pred_noise
 
@@ -164,8 +171,7 @@ class GaussianDiffusion(torch.nn.Module):
     Returns:
         x_tm1: (b, *) tensor. Sampled image.
     """
-    tf = torch.full((x_t.shape[0],), t,
-                    device=x_t.device, dtype=torch.long)  # (b,)
+    tf = torch.full((x_t.shape[0],), t, device=x_t.device, dtype=torch.long)  # (b,)
 
     ##################################################################
     # TODO: Implement the sampling step p(x_{t-1} | x_t) according to Eq. (6):
@@ -206,9 +212,9 @@ class GaussianDiffusion(torch.nn.Module):
     imgs = [img]
 
     for t in tqdm.asyncio.tqdm(
-        reversed(range(0, self.num_timesteps)),
-        desc="sampling loop time step",
-        total=self.num_timesteps,
+      reversed(range(0, self.num_timesteps)),
+      desc="sampling loop time step",
+      total=self.num_timesteps,
     ):
       img = self.p_sample(img, t, model_kwargs=model_kwargs)
       imgs.append(img)
@@ -236,10 +242,10 @@ class GaussianDiffusion(torch.nn.Module):
     # can be done as: x_t = mu + sigma * noise where noise is sampled from N(0, 1).
     # Approximately 3 lines of code.
     ####################################################################
-    extracted: torch.Tensor = extract(
-      self.sqrt_alphas_cumprod, t, x_start.shape)
+    extracted: torch.Tensor = extract(self.sqrt_alphas_cumprod, t, x_start.shape)
     extracted_minus: torch.Tensor = extract(
-      self.sqrt_one_minus_alphas_cumprod, t, x_start.shape)
+      self.sqrt_one_minus_alphas_cumprod, t, x_start.shape
+    )
     x_t: torch.Tensor = extracted * x_start + extracted_minus * noise
     ####################################################################
     return x_t
@@ -287,7 +293,7 @@ def extract(a: torch.Tensor, t: torch.Tensor, x_shape: tuple):
   b, *_ = t.shape  # Extract batch size from the timestep tensor
   out = a.gather(-1, t)  # Gather the coefficient values from `a` based on `t`
   out = out.reshape(
-      b, *((1,) * (len(x_shape) - 1))
+    b, *((1,) * (len(x_shape) - 1))
   )  # Reshape to (b, 1, 1, 1) for broadcasting
   return out
 
@@ -326,7 +332,7 @@ def sigmoid_beta_schedule(timesteps: int, start=-3, end=3, tau=1, clamp_min=1e-5
   v_start = torch.tensor(start / tau).sigmoid()
   v_end = torch.tensor(end / tau).sigmoid()
   alphas_cumprod = (-((t * (end - start) + start) / tau).sigmoid() + v_end) / (
-      v_end - v_start
+    v_end - v_start
   )
   alphas_cumprod = alphas_cumprod / alphas_cumprod[0]
   betas = 1 - (alphas_cumprod[1:] / alphas_cumprod[:-1])

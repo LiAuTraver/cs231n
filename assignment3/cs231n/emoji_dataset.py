@@ -13,8 +13,7 @@ from tqdm.auto import tqdm
 
 
 def get_text_augs():
-  fpath = os.path.join(os.path.dirname(__file__),
-                       "datasets/paraphrases_dict.pkl")
+  fpath = os.path.join(os.path.dirname(__file__), "datasets/paraphrases_dict.pkl")
   paraphrases_dict = joblib.load(fpath)
   augs = {}
   for text, paraphrases in tqdm(paraphrases_dict.items()):
@@ -73,13 +72,13 @@ class TextEmbedder:
 
     # save
     torch.save(
-        {
-            "idx_mapping": idx_mapping,
-            "embs": text_embeddings,
-            "pca_components": components,
-            "mean": mean,
-        },
-        path,
+      {
+        "idx_mapping": idx_mapping,
+        "embs": text_embeddings,
+        "pca_components": components,
+        "mean": mean,
+      },
+      path,
     )
 
   def embed(self, *, text=None, emb=None, num_pca=None):
@@ -111,6 +110,7 @@ def download_data(fpath):
   if not os.path.exists(fpath):
     print(f"Downloading...{fpath}")
     import urllib.request
+
     fname = os.path.basename(fpath)
     url = f"http://cs231n.stanford.edu/2025/storage/a3/{fname}"
     urllib.request.urlretrieve(url, fpath)
@@ -122,17 +122,17 @@ def download_data(fpath):
 
 class EmojiDataset(Dataset):
   def __init__(
-      self,
-      image_size,
-      data_path="data/emoji_data.npz",
-      text_emb_path="data/text_embeddings.pt",
-      num_text_emb_pca=None,
+    self,
+    image_size,
+    data_path="data/emoji_data.npz",
+    text_emb_path="data/text_embeddings.pt",
+    num_text_emb_pca=None,
   ):
 
-    data_path = os.path.join(os.path.dirname(__file__),
-                             "datasets/emoji_data.npz")
-    text_emb_path = os.path.join(os.path.dirname(
-      __file__), "datasets/text_embeddings.pt")
+    data_path = os.path.join(os.path.dirname(__file__), "datasets/emoji_data.npz")
+    text_emb_path = os.path.join(
+      os.path.dirname(__file__), "datasets/text_embeddings.pt"
+    )
     download_data(data_path)
     download_data(text_emb_path)
 
@@ -154,7 +154,7 @@ class EmojiDataset(Dataset):
         d["texts"] = texts
 
     self.transform = T.Compose(
-        [T.Resize(image_size), T.CenterCrop(image_size), T.ToTensor()]
+      [T.Resize(image_size), T.CenterCrop(image_size), T.ToTensor()]
     )
     self.num_text_emb_pca = num_text_emb_pca
     self.text_embedder = TextEmbedder()
@@ -177,8 +177,7 @@ class EmojiDataset(Dataset):
 
     # select random text
     text = np.random.choice(texts)
-    text_emb = self.text_embedder.embed(
-      text=text, num_pca=self.num_text_emb_pca)
+    text_emb = self.text_embedder.embed(text=text, num_pca=self.num_text_emb_pca)
     model_kwargs = {"text_emb": text_emb, "text": text}
     return img, model_kwargs
 

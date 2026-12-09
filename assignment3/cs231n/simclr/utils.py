@@ -6,7 +6,16 @@ from tqdm import tqdm
 from .contrastive_loss import *
 
 
-def train(model: torch.nn.Module, data_loader: torch.utils.data.DataLoader, train_optimizer: torch.optim.Optimizer, epoch: int, epochs: int, batch_size=32, temperature=0.5, device: torch.device | str = 'cuda'):
+def train(
+  model: torch.nn.Module,
+  data_loader: torch.utils.data.DataLoader,
+  train_optimizer: torch.optim.Optimizer,
+  epoch: int,
+  epochs: int,
+  batch_size=32,
+  temperature=0.5,
+  device: torch.device | str = "cuda",
+):
   """Trains the model defined in ./model.py with one epoch.
 
   Inputs:
@@ -38,7 +47,8 @@ def train(model: torch.nn.Module, data_loader: torch.utils.data.DataLoader, trai
     feature_i, out_i = model(x_i)  # feature i and j aree unused
     feature_j, out_j = model(x_j)
     loss: torch.Tensor = simclr_loss_vectorized(
-      out_i, out_j, temperature, device=device)
+      out_i, out_j, temperature, device=device
+    )
     ##############################################################################
     #                               END OF YOUR CODE                             #
     ##############################################################################
@@ -50,19 +60,32 @@ def train(model: torch.nn.Module, data_loader: torch.utils.data.DataLoader, trai
     total_num += batch_size
     total_loss += loss.item() * batch_size
     train_bar.set_description(
-      'Train Epoch: [{}/{}] Loss: {:.4f}'.format(epoch, epochs, total_loss / total_num))
+      "Train Epoch: [{}/{}] Loss: {:.4f}".format(epoch, epochs, total_loss / total_num)
+    )
 
   return total_loss / total_num
 
 
-def train_val(model: torch.nn.Module, data_loader: torch.utils.data.DataLoader, train_optimizer: torch.optim.Optimizer, epoch: int, epochs: int, device: torch.device | str = 'cuda'):
+def train_val(
+  model: torch.nn.Module,
+  data_loader: torch.utils.data.DataLoader,
+  train_optimizer: torch.optim.Optimizer,
+  epoch: int,
+  epochs: int,
+  device: torch.device | str = "cuda",
+):
   is_train = train_optimizer is not None
   model.train() if is_train else model.eval()
   loss_criterion = torch.nn.CrossEntropyLoss()
 
-  total_loss, total_correct_1, total_correct_5, total_num, data_bar = 0.0, 0.0, 0.0, 0, tqdm(
-    data_loader)
-  with (torch.enable_grad() if is_train else torch.no_grad()):
+  total_loss, total_correct_1, total_correct_5, total_num, data_bar = (
+    0.0,
+    0.0,
+    0.0,
+    0,
+    tqdm(data_loader),
+  )
+  with torch.enable_grad() if is_train else torch.no_grad():
     for data, target in data_bar:
       data, target = data.to(device), target.to(device)
       out = model(data)
@@ -77,30 +100,54 @@ def train_val(model: torch.nn.Module, data_loader: torch.utils.data.DataLoader, 
       total_loss += loss.item() * data.size(0)
       prediction = torch.argsort(out, dim=-1, descending=True)
       total_correct_1 += torch.sum(
-        (prediction[:, 0:1] == target.unsqueeze(dim=-1)).any(dim=-1).float()).item()
+        (prediction[:, 0:1] == target.unsqueeze(dim=-1)).any(dim=-1).float()
+      ).item()
       total_correct_5 += torch.sum(
-        (prediction[:, 0:5] == target.unsqueeze(dim=-1)).any(dim=-1).float()).item()
+        (prediction[:, 0:5] == target.unsqueeze(dim=-1)).any(dim=-1).float()
+      ).item()
 
-      data_bar.set_description('{} Epoch: [{}/{}] Loss: {:.4f} ACC@1: {:.2f}% ACC@5: {:.2f}%'
-                               .format('Train' if is_train else 'Test', epoch, epochs, total_loss / total_num,
-                                       total_correct_1 / total_num * 100, total_correct_5 / total_num * 100))
+      data_bar.set_description(
+        "{} Epoch: [{}/{}] Loss: {:.4f} ACC@1: {:.2f}% ACC@5: {:.2f}%".format(
+          "Train" if is_train else "Test",
+          epoch,
+          epochs,
+          total_loss / total_num,
+          total_correct_1 / total_num * 100,
+          total_correct_5 / total_num * 100,
+        )
+      )
 
-  return total_loss / total_num, total_correct_1 / total_num * 100, total_correct_5 / total_num * 100
+  return (
+    total_loss / total_num,
+    total_correct_1 / total_num * 100,
+    total_correct_5 / total_num * 100,
+  )
 
 
-def test(model: torch.nn.Module, memory_data_loader: torch.utils.data.DataLoader, test_data_loader: torch.utils.data.DataLoader, epoch: int, epochs: int, c, temperature=0.5, k=200, device: torch.device | str = 'cuda'):
+def test(
+  model: torch.nn.Module,
+  memory_data_loader: torch.utils.data.DataLoader,
+  test_data_loader: torch.utils.data.DataLoader,
+  epoch: int,
+  epochs: int,
+  c,
+  temperature=0.5,
+  k=200,
+  device: torch.device | str = "cuda",
+):
   model.eval()
   total_top1, total_top5, total_num, feature_bank = 0.0, 0.0, 0, []
   with torch.no_grad():
     # generate feature bank
-    for data, _, target in tqdm(memory_data_loader, desc='Feature extracting'):
+    for data, _, target in tqdm(memory_data_loader, desc="Feature extracting"):
       feature, out = model(data.to(device))
       feature_bank.append(feature)
     # [D, N]
     feature_bank = torch.cat(feature_bank, dim=0).t().contiguous()
     # [N]
     feature_labels = torch.tensor(
-      memory_data_loader.dataset.targets, device=feature_bank.device)  # type: ignore
+      memory_data_loader.dataset.targets, device=feature_bank.device
+    )  # type: ignore
     # loop test data to predict the label by weighted knn search
     test_bar = tqdm(test_data_loader)
     for data, _, target in test_bar:
@@ -114,25 +161,37 @@ def test(model: torch.nn.Module, memory_data_loader: torch.utils.data.DataLoader
       # [B, K]
       sim_weight, sim_indices = sim_matrix.topk(k=k, dim=-1)
       # [B, K]
-      sim_labels = torch.gather(feature_labels.expand(
-        data.size(0), -1), dim=-1, index=sim_indices)
+      sim_labels = torch.gather(
+        feature_labels.expand(data.size(0), -1), dim=-1, index=sim_indices
+      )
       sim_weight = (sim_weight / temperature).exp()
 
       # counts for each class
       one_hot_label = torch.zeros(data.size(0) * k, c, device=device)
       # [B*K, C]
       one_hot_label = one_hot_label.scatter(
-        dim=-1, index=sim_labels.view(-1, 1), value=1.0)
+        dim=-1, index=sim_labels.view(-1, 1), value=1.0
+      )
       # weighted score ---> [B, C]
-      pred_scores = torch.sum(one_hot_label.view(
-        data.size(0), -1, c) * sim_weight.unsqueeze(dim=-1), dim=1)
+      pred_scores = torch.sum(
+        one_hot_label.view(data.size(0), -1, c) * sim_weight.unsqueeze(dim=-1),
+        dim=1,
+      )
 
       pred_labels = pred_scores.argsort(dim=-1, descending=True)
-      total_top1 += torch.sum((pred_labels[:, :1] ==
-                              target.unsqueeze(dim=-1)).any(dim=-1).float()).item()
-      total_top5 += torch.sum((pred_labels[:, :5] ==
-                              target.unsqueeze(dim=-1)).any(dim=-1).float()).item()
-      test_bar.set_description('Test Epoch: [{}/{}] Acc@1:{:.2f}% Acc@5:{:.2f}%'
-                               .format(epoch, epochs, total_top1 / total_num * 100, total_top5 / total_num * 100))
+      total_top1 += torch.sum(
+        (pred_labels[:, :1] == target.unsqueeze(dim=-1)).any(dim=-1).float()
+      ).item()
+      total_top5 += torch.sum(
+        (pred_labels[:, :5] == target.unsqueeze(dim=-1)).any(dim=-1).float()
+      ).item()
+      test_bar.set_description(
+        "Test Epoch: [{}/{}] Acc@1:{:.2f}% Acc@5:{:.2f}%".format(
+          epoch,
+          epochs,
+          total_top1 / total_num * 100,
+          total_top5 / total_num * 100,
+        )
+      )
 
   return total_top1 / total_num * 100, total_top5 / total_num * 100

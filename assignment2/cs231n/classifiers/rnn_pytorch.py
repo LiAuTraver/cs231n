@@ -16,13 +16,13 @@ class CaptioningRNN:
   """
 
   def __init__(
-      self,
-      word_to_idx: dict[str, int],
-      input_dim=512,
-      wordvec_dim=128,
-      hidden_dim=128,
-      cell_type="rnn",
-      dtype=torch.float32,
+    self,
+    word_to_idx: dict[str, int],
+    input_dim=512,
+    wordvec_dim=128,
+    hidden_dim=128,
+    cell_type="rnn",
+    dtype=torch.float32,
   ):
     """
     Construct a new CaptioningRNN instance.
@@ -187,8 +187,7 @@ class CaptioningRNN:
       of captions should be the first sampled word, not the <START> token.
     """
     N: int = features.shape[0]
-    captions: torch.Tensor = self._null * \
-        torch.ones((N, max_length), dtype=torch.long)
+    captions: torch.Tensor = self._null * torch.ones((N, max_length), dtype=torch.long)
 
     # Unpack parameters
     W_proj, b_proj = self.params["W_proj"], self.params["b_proj"]
@@ -228,8 +227,7 @@ class CaptioningRNN:
     # the whole RNN is `decoder` vvv
 
     # give each sample in minibatch a START token, that's why we need to use `full`.
-    choosen: torch.Tensor = torch.full(
-      (N,), self._start, dtype=torch.long)  # type: ignore
+    choosen: torch.Tensor = torch.full((N,), self._start, dtype=torch.long)  # type: ignore
 
     active: torch.Tensor = torch.ones(N, dtype=torch.bool)
 
@@ -241,7 +239,7 @@ class CaptioningRNN:
       choosen = torch.argmax(scores, dim=1)
       captions[:, index] = choosen
       # mark samples that generated <END> as inactive
-      active &= (choosen != self._end)
+      active &= choosen != self._end
       if not active.any():
         # all samples finished
         break

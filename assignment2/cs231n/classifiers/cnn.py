@@ -19,15 +19,15 @@ class ThreeLayerConvNet(object):
   """
 
   def __init__(
-      self,
-      input_dim=(3, 32, 32),
-      num_filters=32,
-      filter_size=7,
-      hidden_dim=100,
-      num_classes=10,
-      weight_scale=1e-3,
-      reg=0.0,
-      dtype=None,
+    self,
+    input_dim=(3, 32, 32),
+    num_filters=32,
+    filter_size=7,
+    hidden_dim=100,
+    num_classes=10,
+    weight_scale=1e-3,
+    reg=0.0,
+    dtype=None,
   ):
     """
     Initialize a new network.
@@ -63,18 +63,19 @@ class ThreeLayerConvNet(object):
     # the start of the loss() function to see how that happens.                #
     ############################################################################
     C, H, W = list[int](input_dim)
-    self.params['W1'] = np.random.normal(
-      0.0, weight_scale, (num_filters, C, filter_size, filter_size))
-    self.params['b1'] = np.zeros(num_filters)
+    self.params["W1"] = np.random.normal(
+      0.0, weight_scale, (num_filters, C, filter_size, filter_size)
+    )
+    self.params["b1"] = np.zeros(num_filters)
 
     assert num_filters * H * W // 4 == num_filters * H * W / 4
 
-    self.params['W2'] = np.random.normal(
-      0.0, weight_scale, (num_filters * H * W // 4, hidden_dim))
-    self.params['b2'] = np.zeros(hidden_dim)
-    self.params['W3'] = np.random.normal(
-      0.0, weight_scale, (hidden_dim, num_classes))
-    self.params['b3'] = np.zeros(num_classes)
+    self.params["W2"] = np.random.normal(
+      0.0, weight_scale, (num_filters * H * W // 4, hidden_dim)
+    )
+    self.params["b2"] = np.zeros(hidden_dim)
+    self.params["W3"] = np.random.normal(0.0, weight_scale, (hidden_dim, num_classes))
+    self.params["b3"] = np.zeros(num_classes)
     ############################################################################
     #                             END OF YOUR CODE                             #
     ############################################################################
@@ -108,8 +109,7 @@ class ThreeLayerConvNet(object):
     # Remember you can use the functions defined in cs231n/fast_layers.py and  #
     # cs231n/layer_utils.py in your implementation (already imported).         #
     ############################################################################
-    pool_out, pool_cache = conv_relu_pool_forward(
-      X, W1, b1, conv_param, pool_param)
+    pool_out, pool_cache = conv_relu_pool_forward(X, W1, b1, conv_param, pool_param)
     relu_out, relu_cache = affine_relu_forward(pool_out, W2, b2)
     aff_out, aff_cache = affine_forward(relu_out, W3, b3)
 
@@ -139,15 +139,15 @@ class ThreeLayerConvNet(object):
     def SUM(p) -> float:
       return np.sum(np.square(p))
 
-    loss += .5 * self.reg * (SUM(W1) + SUM(W2) + SUM(W3))
+    loss += 0.5 * self.reg * (SUM(W1) + SUM(W2) + SUM(W3))
     dout1, dW3, db3 = affine_backward(dout, aff_cache)
     dout2, dW2, db2 = affine_relu_backward(dout1, relu_cache)
     dout3, dW1, db1 = conv_relu_pool_backward(dout2, pool_cache)
 
     dx = dout3
-    grads['W3'], grads['b3'] = dW3, db3
-    grads['W2'], grads['b2'] = dW2, db2
-    grads['W1'], grads['b1'] = dW1, db1
+    grads["W3"], grads["b3"] = dW3, db3
+    grads["W2"], grads["b2"] = dW2, db2
+    grads["W1"], grads["b1"] = dW1, db1
 
     ############################################################################
     #                             END OF YOUR CODE                             #

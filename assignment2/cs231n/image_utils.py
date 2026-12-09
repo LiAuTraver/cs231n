@@ -35,8 +35,7 @@ def blur_image(X):
   b_blur = np.zeros(3)
   blur_param = {"stride": 1, "pad": 1}
   for i in range(3):
-    w_blur[i, i] = np.asarray(
-      [[1, 2, 1], [2, 188, 2], [1, 2, 1]], dtype=np.float32)
+    w_blur[i, i] = np.asarray([[1, 2, 1], [2, 188, 2], [1, 2, 1]], dtype=np.float32)
   w_blur /= 200.0
   return conv_forward_fast(X, w_blur, b_blur, blur_param)[0]
 
@@ -72,11 +71,13 @@ def image_from_url(url, useProxy=True):
   """
   # Configure proxy
   if useProxy:
-    proxy_handler = urllib.request.ProxyHandler({
-      'http': 'http://localhost:10809',
-      'https': 'http://localhost:10809',
-      'socks': 'socks5://localhost:10808'
-    })
+    proxy_handler = urllib.request.ProxyHandler(
+      {
+        "http": "http://localhost:10809",
+        "https": "http://localhost:10809",
+        "socks": "socks5://localhost:10808",
+      }
+    )
     opener = urllib.request.build_opener(proxy_handler)
     urllib.request.install_opener(opener)
 
@@ -109,6 +110,5 @@ def load_image(filename, size=None):
     new_shape = (orig_shape * scale_factor).astype(int)
     # TODO: the width, height values are currently flipped here, and we should
     # change the resampling method to BILINEAR to match the torch implementation
-    img = np.array(Image.fromarray(img).resize(
-      new_shape, resample=Image.NEAREST))  # type: ignore
+    img = np.array(Image.fromarray(img).resize(new_shape, resample=Image.NEAREST))  # type: ignore
   return img

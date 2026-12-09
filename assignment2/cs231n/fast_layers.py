@@ -66,8 +66,7 @@ def conv_forward_strides(x, w, b, conv_param):
   shape = (C, HH, WW, N, out_h, out_w)
   strides = (H * W, W, 1, C * H * W, stride * W, stride)
   strides = x.itemsize * np.array(strides)
-  x_stride = np.lib.stride_tricks.as_strided(
-    x_padded, shape=shape, strides=strides)
+  x_stride = np.lib.stride_tricks.as_strided(x_padded, shape=shape, strides=strides)
   x_cols = np.ascontiguousarray(x_stride)
   x_cols.shape = (C * HH * WW, N * out_h * out_w)
 
@@ -102,8 +101,17 @@ def conv_backward_strides(dout, cache):
 
   dx_cols = w.reshape(F, -1).T.dot(dout_reshaped)
   dx_cols.shape = (C, HH, WW, N, out_h, out_w)
-  dx = col2im_6d_cython(dx_cols, N, C, H, W, HH, WW,  # type: ignore
-                        pad, stride)
+  dx = col2im_6d_cython(
+    dx_cols,
+    N,
+    C,
+    H,
+    W,
+    HH,
+    WW,  # type: ignore
+    pad,
+    stride,
+  )
 
   return dx, dw, db
 
@@ -125,15 +133,15 @@ def conv_backward_im2col(dout, cache):
   dx_cols = w.reshape(num_filters, -1).T.dot(dout_reshaped)
   # dx = col2im_indices(dx_cols, x.shape, filter_height, filter_width, pad, stride)
   dx = col2im_cython(  # type: ignore
-      dx_cols,
-      x.shape[0],
-      x.shape[1],
-      x.shape[2],
-      x.shape[3],
-      filter_height,
-      filter_width,
-      pad,
-      stride,
+    dx_cols,
+    x.shape[0],
+    x.shape[1],
+    x.shape[2],
+    x.shape[3],
+    filter_height,
+    filter_width,
+    pad,
+    stride,
   )
 
   return dx, dw, db
@@ -197,7 +205,7 @@ def max_pool_forward_reshape(x, pool_param):
   assert H % pool_height == 0
   assert W % pool_height == 0
   x_reshaped = x.reshape(
-      N, C, H // pool_height, pool_height, W // pool_width, pool_width
+    N, C, H // pool_height, pool_height, W // pool_width, pool_width
   )
   out = x_reshaped.max(axis=3).max(axis=4)
 
@@ -254,8 +262,13 @@ def max_pool_forward_im2col(x, pool_param):
   out_width = (W - pool_width) // stride + 1
 
   x_split = x.reshape(N * C, 1, H, W)
-  x_cols = im2col(x_split, pool_height, pool_width,  # type: ignore
-                  padding=0, stride=stride)
+  x_cols = im2col(
+    x_split,
+    pool_height,
+    pool_width,  # type: ignore
+    padding=0,
+    stride=stride,
+  )
   x_cols_argmax = np.argmax(x_cols, axis=0)
   x_cols_max = x_cols[x_cols_argmax, np.arange(x_cols.shape[1])]
   out = x_cols_max.reshape(out_height, out_width, N, C).transpose(2, 3, 0, 1)
@@ -280,7 +293,7 @@ def max_pool_backward_im2col(dout, cache):
   dx_cols = np.zeros_like(x_cols)
   dx_cols[x_cols_argmax, np.arange(dx_cols.shape[1])] = dout_reshaped
   dx = col2im_indices(
-      dx_cols, (N * C, 1, H, W), pool_height, pool_width, padding=0, stride=stride
+    dx_cols, (N * C, 1, H, W), pool_height, pool_width, padding=0, stride=stride
   )
   dx = dx.reshape(x.shape)
 

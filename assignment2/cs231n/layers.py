@@ -148,7 +148,9 @@ def softmax_loss(x: np.ndarray, y: np.ndarray):
   return loss, dx
 
 
-def batchnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict):
+def batchnorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict
+):
   """Forward pass for batch normalization.
 
   During training the sample mean and (uncorrected) sample variance are
@@ -190,9 +192,11 @@ def batchnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_par
   momentum: float = bn_param.get("momentum", 0.9)
 
   running_mean: np.ndarray = bn_param.get(
-    "running_mean", np.zeros(x.shape[1], dtype=x.dtype))
+    "running_mean", np.zeros(x.shape[1], dtype=x.dtype)
+  )
   running_var: np.ndarray = bn_param.get(
-    "running_var", np.zeros(x.shape[1], dtype=x.dtype))
+    "running_var", np.zeros(x.shape[1], dtype=x.dtype)
+  )
 
   out: np.ndarray
   cache: dict = {}
@@ -224,25 +228,23 @@ def batchnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_par
     # https://arxiv.org/pdf/1502.03167
     sample_mean: np.ndarray = np.mean(x, axis=0)
     sample_var: np.ndarray = np.var(x, axis=0)
-    running_mean: np.ndarray = momentum * \
-        running_mean + (1 - momentum) * sample_mean
-    running_var: np.ndarray = momentum * \
-        running_var + (1 - momentum) * sample_var
+    running_mean: np.ndarray = momentum * running_mean + (1 - momentum) * sample_mean
+    running_var: np.ndarray = momentum * running_var + (1 - momentum) * sample_var
 
-    cache['eps'] = eps
-    cache['sample_var'] = sample_var
-    cache['sample_mean'] = sample_mean
+    cache["eps"] = eps
+    cache["sample_var"] = sample_var
+    cache["sample_mean"] = sample_mean
 
     std: np.ndarray = np.sqrt(sample_var + eps)
     x_hat: np.ndarray = (x - sample_mean) / std
     # ^^^^ better to use np.var and sqrt it rather than np.std, for numeric stability
     out: np.ndarray = gamma * x_hat + beta
 
-    cache['std'] = std
-    cache['x_hat'] = x_hat
-    cache['x'] = x
-    cache['gamma'] = gamma
-    cache['beta'] = beta
+    cache["std"] = std
+    cache["x_hat"] = x_hat
+    cache["x"] = x
+    cache["gamma"] = gamma
+    cache["beta"] = beta
 
     #######################################################################
     #                           END OF YOUR CODE                          #
@@ -292,19 +294,23 @@ def batchnorm_backward(dout: np.ndarray, cache: dict):
   # might prove to be helpful.                                              #
   ###########################################################################
   # ditto, see original essay
-  dgamma: np.ndarray = np.sum(cache['x_hat'] * dout, axis=0)
+  dgamma: np.ndarray = np.sum(cache["x_hat"] * dout, axis=0)
   dbeta: np.ndarray = np.sum(dout, axis=0)
 
-  dx_hat: np.ndarray = dout * cache['gamma']
+  dx_hat: np.ndarray = dout * cache["gamma"]
   dvar: np.ndarray = np.sum(
-    dx_hat * (cache['x'] - cache['sample_mean']) * (-1 / 2) * np.pow(cache['std'], -3), axis=0)
-  dmiu: np.ndarray = np.sum(dx_hat / (-cache['std']), axis=0) + \
-      dvar / (cache['x'].shape[0]) * (-2) * \
-      np.sum((cache['x'] - cache['sample_mean']), axis=0)
+    dx_hat * (cache["x"] - cache["sample_mean"]) * (-1 / 2) * np.pow(cache["std"], -3),
+    axis=0,
+  )
+  dmiu: np.ndarray = np.sum(dx_hat / (-cache["std"]), axis=0) + dvar / (
+    cache["x"].shape[0]
+  ) * (-2) * np.sum((cache["x"] - cache["sample_mean"]), axis=0)
 
-  dx: np.ndarray = dx_hat / cache['std'] + \
-      dvar * 2 * (cache['x'] - cache['sample_mean']) / \
-      (cache['x'].shape[0]) + dmiu / (cache['x'].shape[0])
+  dx: np.ndarray = (
+    dx_hat / cache["std"]
+    + dvar * 2 * (cache["x"] - cache["sample_mean"]) / (cache["x"].shape[0])
+    + dmiu / (cache["x"].shape[0])
+  )
 
   ###########################################################################
   #                             END OF YOUR CODE                            #
@@ -338,15 +344,26 @@ def batchnorm_backward_alt(dout: np.ndarray, cache: dict):
   N: int = dout.shape[0]
   D: int = dout.shape[1]
 
-  dgamma: np.ndarray = np.sum(dout.T @ cache['x_hat'] * np.eye(D), axis=0)
+  dgamma: np.ndarray = np.sum(dout.T @ cache["x_hat"] * np.eye(D), axis=0)
   dbeta: np.ndarray = np.sum(dout, axis=0)
-  dx_hat: np.ndarray = dout * cache['gamma']
-  dvar: np.ndarray = np.sum(dx_hat * (cache['x'] - cache['sample_mean']) * (-1 / 2) * (
-    cache['sample_var'] + cache['eps'])**(-3 / 2), axis=0)
-  dmean: np.ndarray = np.sum(dx_hat * (-1) / (cache['sample_var'] + cache['eps'])**(
-    1 / 2) + dvar * (-2) * (cache['x'] - cache['sample_mean']) / N, axis=0)
-  dx: np.ndarray = dx_hat * (cache['sample_var'] + cache['eps'])**(-1 / 2) + \
-      dvar * 2 * (cache['x'] - cache['sample_mean']) / N + dmean / N
+  dx_hat: np.ndarray = dout * cache["gamma"]
+  dvar: np.ndarray = np.sum(
+    dx_hat
+    * (cache["x"] - cache["sample_mean"])
+    * (-1 / 2)
+    * (cache["sample_var"] + cache["eps"]) ** (-3 / 2),
+    axis=0,
+  )
+  dmean: np.ndarray = np.sum(
+    dx_hat * (-1) / (cache["sample_var"] + cache["eps"]) ** (1 / 2)
+    + dvar * (-2) * (cache["x"] - cache["sample_mean"]) / N,
+    axis=0,
+  )
+  dx: np.ndarray = (
+    dx_hat * (cache["sample_var"] + cache["eps"]) ** (-1 / 2)
+    + dvar * 2 * (cache["x"] - cache["sample_mean"]) / N
+    + dmean / N
+  )
 
   ###########################################################################
   #                             END OF YOUR CODE                            #
@@ -355,7 +372,9 @@ def batchnorm_backward_alt(dout: np.ndarray, cache: dict):
   return dx, dgamma, dbeta
 
 
-def layernorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, ln_param: dict):
+def layernorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, ln_param: dict
+):
   """Forward pass for layer normalization.
 
   During both training and test-time, the incoming data is normalized per data-point,
@@ -396,14 +415,14 @@ def layernorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, ln_par
   out: np.ndarray = gamma * x_hat + beta
 
   cache: dict = {}
-  cache['std'] = std
-  cache['x_hat'] = x_hat
-  cache['gamma'] = gamma
-  cache['beta'] = beta
-  cache['x'] = x
-  cache['eps'] = eps
-  cache['feature_mean'] = feature_mean
-  cache['feature_var'] = feature_var
+  cache["std"] = std
+  cache["x_hat"] = x_hat
+  cache["gamma"] = gamma
+  cache["beta"] = beta
+  cache["x"] = x
+  cache["eps"] = eps
+  cache["feature_mean"] = feature_mean
+  cache["feature_var"] = feature_var
   ###########################################################################
   #                             END OF YOUR CODE                            #
   ###########################################################################
@@ -432,19 +451,24 @@ def layernorm_backward(dout: np.ndarray, cache: dict):
   # implementation of batch normalization. The hints to the forward pass    #
   # still apply!                                                            #
   ###########################################################################
-  dgamma: np.ndarray = np.sum(cache['x_hat'] * dout, axis=0)
+  dgamma: np.ndarray = np.sum(cache["x_hat"] * dout, axis=0)
   dbeta: np.ndarray = np.sum(dout, axis=0)
 
-  dx_hat: np.ndarray = dout * cache['gamma']
+  dx_hat: np.ndarray = dout * cache["gamma"]
   dvar: np.ndarray = np.sum(
-    dx_hat * (cache['x'] - cache['feature_mean']) * (-1 / 2) * np.pow(cache['std'], -3), axis=1, keepdims=True)
-  dmiu: np.ndarray = np.sum(dx_hat / (-cache['std']), axis=1, keepdims=True) + \
-      dvar / (cache['x'].shape[1]) * (-2) * \
-      np.sum((cache['x'] - cache['feature_mean']), axis=1, keepdims=True)
+    dx_hat * (cache["x"] - cache["feature_mean"]) * (-1 / 2) * np.pow(cache["std"], -3),
+    axis=1,
+    keepdims=True,
+  )
+  dmiu: np.ndarray = np.sum(dx_hat / (-cache["std"]), axis=1, keepdims=True) + dvar / (
+    cache["x"].shape[1]
+  ) * (-2) * np.sum((cache["x"] - cache["feature_mean"]), axis=1, keepdims=True)
 
-  dx: np.ndarray = dx_hat / cache['std'] + \
-      dvar * 2 * (cache['x'] - cache['feature_mean']) / \
-      (cache['x'].shape[1]) + dmiu / (cache['x'].shape[1])
+  dx: np.ndarray = (
+    dx_hat / cache["std"]
+    + dvar * 2 * (cache["x"] - cache["feature_mean"]) / (cache["x"].shape[1])
+    + dmiu / (cache["x"].shape[1])
+  )
   ###########################################################################
   #                             END OF YOUR CODE                            #
   ###########################################################################
@@ -538,7 +562,7 @@ def dropout_backward(dout: np.ndarray, cache: tuple):
 
 def get_x_shapes(x: np.ndarray) -> tuple[int, int, int, int]:
   """
-  Helper function to extract shapes from input x. 
+  Helper function to extract shapes from input x.
   USEFUL FOR SYNTAX HIGHLIGHTING.
 
   Returns N, C_IN, H, W.
@@ -559,10 +583,11 @@ def get_x_shapes(x: np.ndarray) -> tuple[int, int, int, int]:
   return N, C_IN, H, W
 
 
-def extract_conv_params(x: np.ndarray, w: np.ndarray, conv_param: dict)\
-        -> tuple[int, int, int, int, int, int, int, int, int, int, int]:
+def extract_conv_params(
+  x: np.ndarray, w: np.ndarray, conv_param: dict
+) -> tuple[int, int, int, int, int, int, int, int, int, int, int]:
   """
-  Helper function to extract convolution parameters from inputs. 
+  Helper function to extract convolution parameters from inputs.
   USEFUL FOR SYNTAX HIGHLIGHTING.
 
   Returns N, C_IN, H, W, C_OUT, KH, KW, H_OUT, W_OUT, PAD, STRIDE
@@ -594,8 +619,8 @@ def extract_conv_params(x: np.ndarray, w: np.ndarray, conv_param: dict)\
   KH: int = w.shape[2]
   KW: int = w.shape[3]
 
-  PAD: int = int(conv_param['pad'])
-  STRIDE: int = int(conv_param['stride'])
+  PAD: int = int(conv_param["pad"])
+  STRIDE: int = int(conv_param["stride"])
 
   H_OUT = (H + 2 * PAD - KH) / STRIDE + 1
   W_OUT = (W + 2 * PAD - KW) / STRIDE + 1
@@ -638,8 +663,9 @@ def conv_forward_naive(x: np.ndarray, w: np.ndarray, b: np.ndarray, conv_param: 
   # Hint: you can use the function np.pad for padding.                      #
   ###########################################################################
   # based on my lecture notes(notation differs from the notes above)
-  N, C_IN, H, W, C_OUT, KH, KW, H_OUT, W_OUT, PAD, STRIDE \
-      = extract_conv_params(x, w, conv_param)
+  N, C_IN, H, W, C_OUT, KH, KW, H_OUT, W_OUT, PAD, STRIDE = extract_conv_params(
+    x, w, conv_param
+  )
   out = np.zeros((N, C_OUT, int(H_OUT), int(W_OUT)), dtype=x.dtype)
 
   def i2ipad(n: int, c: int, i: int, j: int) -> float:
@@ -652,12 +678,14 @@ def conv_forward_naive(x: np.ndarray, w: np.ndarray, b: np.ndarray, conv_param: 
     for cout in range(C_OUT):
       for h in range(int(H_OUT)):
         for w_idx in range(int(W_OUT)):
-          prod = .0
+          prod = 0.0
           for cin in range(C_IN):
             for kh in range(KH):
               for kw in range(KW):
-                prod += i2ipad(n, cin, h * STRIDE + kh,
-                               w_idx * STRIDE + kw) * w[cout, cin, kh, kw]
+                prod += (
+                  i2ipad(n, cin, h * STRIDE + kh, w_idx * STRIDE + kw)
+                  * w[cout, cin, kh, kw]
+                )
           out[n, cout, h, w_idx] = prod + b[cout]
   ###########################################################################
   #                             END OF YOUR CODE                            #
@@ -682,8 +710,9 @@ def conv_backward_naive(dout: np.ndarray, cache: tuple):
   # TODO: Implement the convolutional backward pass.                        #
   ###########################################################################
   x, w, b, conv_param = cache
-  N, C_IN, H, W, C_OUT, KH, KW, H_OUT, W_OUT, PAD, STRIDE \
-      = extract_conv_params(x, w, conv_param)
+  N, C_IN, H, W, C_OUT, KH, KW, H_OUT, W_OUT, PAD, STRIDE = extract_conv_params(
+    x, w, conv_param
+  )
 
   db = np.zeros(b.shape)
   for cout in range(C_OUT):
@@ -708,8 +737,9 @@ def conv_backward_naive(dout: np.ndarray, cache: tuple):
               for w_idx in range(W_OUT):
                 h_start = h * STRIDE
                 w_start = w_idx * STRIDE
-                dw[cout, cin, kh, kw] += i2ipad(n, cin, h_start +
-                                                kh, w_start + kw) * dout[n, cout, h, w_idx]
+                dw[cout, cin, kh, kw] += (
+                  i2ipad(n, cin, h_start + kh, w_start + kw) * dout[n, cout, h, w_idx]
+                )
 
   # compute padded dx, then unpad
   dx_padded = np.zeros((N, C_IN, H + 2 * PAD, W + 2 * PAD), dtype=x.dtype)
@@ -721,11 +751,12 @@ def conv_backward_naive(dout: np.ndarray, cache: tuple):
           h_start = h_out * STRIDE
           w_start = w_out * STRIDE
           # w[cout] shape: (C_IN, KH, KW), broadcasting works!
-          dx_padded[n, :, h_start:h_start + KH, w_start:w_start + KW] += \
-              dout[n, cout, h_out, w_out] * w[cout]
+          dx_padded[n, :, h_start : h_start + KH, w_start : w_start + KW] += (
+            dout[n, cout, h_out, w_out] * w[cout]
+          )
 
   # dx shape (N, C_IN, H, W)
-  dx = dx_padded[:, :, PAD:PAD + H, PAD:PAD + W]
+  dx = dx_padded[:, :, PAD : PAD + H, PAD : PAD + W]
   ###########################################################################
   #                             END OF YOUR CODE                            #
   ###########################################################################
@@ -757,9 +788,9 @@ def max_pool_forward_naive(x: np.ndarray, pool_param: dict):
   ###########################################################################
   N, C_IN, H, W = get_x_shapes(x)
 
-  POOL_HEIGHT = int(pool_param['pool_height'])
-  POOL_WIDTH = int(pool_param['pool_width'])
-  STRIDE = int(pool_param['stride'])
+  POOL_HEIGHT = int(pool_param["pool_height"])
+  POOL_WIDTH = int(pool_param["pool_width"])
+  STRIDE = int(pool_param["stride"])
 
   H_OUT = (H - POOL_HEIGHT) / STRIDE + 1
   W_OUT = (W - POOL_WIDTH) / STRIDE + 1
@@ -779,8 +810,7 @@ def max_pool_forward_naive(x: np.ndarray, pool_param: dict):
           w_start = wout * STRIDE
           h_end = h_start + POOL_HEIGHT
           w_end = w_start + POOL_WIDTH
-          out[n, cin, hout, wout] = np.max(
-            x[n, cin, h_start:h_end, w_start:w_end])
+          out[n, cin, hout, wout] = np.max(x[n, cin, h_start:h_end, w_start:w_end])
 
   ###########################################################################
   #                             END OF YOUR CODE                            #
@@ -808,9 +838,9 @@ def max_pool_backward_naive(dout: np.ndarray, cache: tuple):
 
   N, C_IN, H, W = get_x_shapes(x)
 
-  POOL_HEIGHT = int(pool_param['pool_height'])
-  POOL_WIDTH = int(pool_param['pool_width'])
-  STRIDE = int(pool_param['stride'])
+  POOL_HEIGHT = int(pool_param["pool_height"])
+  POOL_WIDTH = int(pool_param["pool_width"])
+  STRIDE = int(pool_param["stride"])
 
   H_OUT = (H - POOL_HEIGHT) / STRIDE + 1
   W_OUT = (W - POOL_WIDTH) / STRIDE + 1
@@ -830,19 +860,20 @@ def max_pool_backward_naive(dout: np.ndarray, cache: tuple):
           h_end = h_start + POOL_HEIGHT
           w_end = w_start + POOL_WIDTH
           pooling_window = x[n, cin, h_start:h_end, w_start:w_end]
-          mask = (pooling_window == np.max(pooling_window))
+          mask = pooling_window == np.max(pooling_window)
           # `+=` may not be necessary if not overlapping,
           # also if multiple max, both are considered valid and get non-zero derivatives.
           dx[n, cin, h_start:h_end, w_start:w_end] += dout[n, cin, hout, wout] * mask
 
-
-###########################################################################
-#                             END OF YOUR CODE                            #
-###########################################################################
+  ###########################################################################
+  #                             END OF YOUR CODE                            #
+  ###########################################################################
   return dx
 
 
-def spatial_batchnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict):
+def spatial_batchnorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, bn_param: dict
+):
   """Computes the forward pass for spatial batch normalization.
 
   Inputs:
@@ -906,8 +937,7 @@ def spatial_batchnorm_backward(dout: np.ndarray, cache: dict):
   ###########################################################################
   N_SAMPLE, C, H, W = get_x_shapes(dout)
   reshaped_dout = dout.transpose(0, 2, 3, 1).reshape(-1, C)
-  raw_dx, dgamma, dbeta = batchnorm_backward(
-    reshaped_dout, cache)
+  raw_dx, dgamma, dbeta = batchnorm_backward(reshaped_dout, cache)
   dx = raw_dx.reshape(N_SAMPLE, H, W, C).transpose(0, 3, 1, 2)
 
   ###########################################################################
@@ -917,7 +947,9 @@ def spatial_batchnorm_backward(dout: np.ndarray, cache: dict):
   return dx, dgamma, dbeta
 
 
-def spatial_groupnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, G: int, gn_param: dict):
+def spatial_groupnorm_forward(
+  x: np.ndarray, gamma: np.ndarray, beta: np.ndarray, G: int, gn_param: dict
+):
   """Computes the forward pass for spatial group normalization.
 
   In contrast to layer normalization, group normalization splits each entry in the data into G
@@ -958,16 +990,16 @@ def spatial_groupnorm_forward(x: np.ndarray, gamma: np.ndarray, beta: np.ndarray
   out: np.ndarray = gamma * x_hat + beta
 
   cache = {}
-  cache['eps'] = eps
-  cache['sample_vars'] = sample_vars
-  cache['sample_means'] = sample_means
-  cache['std'] = sample_stds
-  cache['x_hat'] = x_hat
-  cache['gamma'] = gamma
-  cache['beta'] = beta
-  cache['layers'] = layers
-  cache['x'] = x
-  cache['G'] = G
+  cache["eps"] = eps
+  cache["sample_vars"] = sample_vars
+  cache["sample_means"] = sample_means
+  cache["std"] = sample_stds
+  cache["x_hat"] = x_hat
+  cache["gamma"] = gamma
+  cache["beta"] = beta
+  cache["layers"] = layers
+  cache["x"] = x
+  cache["G"] = G
   ###########################################################################
   #                             END OF YOUR CODE                            #
   ###########################################################################
@@ -991,29 +1023,33 @@ def spatial_groupnorm_backward(dout: np.ndarray, cache: dict):
   # TODO: Implement the backward pass for spatial group normalization.      #
   # This will be extremely similar to the layer norm implementation.        #
   ###########################################################################
-  dgamma: np.ndarray = np.sum(
-    cache['x_hat'] * dout, axis=(0, 2, 3), keepdims=True)
+  dgamma: np.ndarray = np.sum(cache["x_hat"] * dout, axis=(0, 2, 3), keepdims=True)
   dbeta: np.ndarray = np.sum(dout, axis=(0, 2, 3), keepdims=True)
 
   N, C, H, W = get_x_shapes(dout)
-  G: int = cache['G']
+  G: int = cache["G"]
   GROUP_SIZE = C / G
   assert GROUP_SIZE == int(GROUP_SIZE)
   GROUP_SIZE = int(GROUP_SIZE)
 
-  layers: np.ndarray = cache['layers']
+  layers: np.ndarray = cache["layers"]
   assert layers.shape == (N, G, GROUP_SIZE, H, W)
 
-  draw_x_hat: np.ndarray = dout * cache['gamma']
+  draw_x_hat: np.ndarray = dout * cache["gamma"]
   dx_hat: np.ndarray = draw_x_hat.reshape((N, G, GROUP_SIZE, H, W))
   dvar: np.ndarray = np.sum(
-    dx_hat * (layers - cache['sample_means']) * (-1 / 2) * np.pow(cache['std'], -3), axis=2, keepdims=True)
-  dmiu: np.ndarray = np.sum(dx_hat / (-cache['std']), axis=2, keepdims=True) + \
-      dvar / (GROUP_SIZE) * (-2) * \
-      np.sum((layers - cache['sample_means']), axis=2, keepdims=True)
-  dlayers: np.ndarray = dx_hat / cache['std'] + \
-      dvar * 2 * (layers - cache['sample_means']) / \
-      (GROUP_SIZE) + dmiu / (GROUP_SIZE)
+    dx_hat * (layers - cache["sample_means"]) * (-1 / 2) * np.pow(cache["std"], -3),
+    axis=2,
+    keepdims=True,
+  )
+  dmiu: np.ndarray = np.sum(dx_hat / (-cache["std"]), axis=2, keepdims=True) + dvar / (
+    GROUP_SIZE
+  ) * (-2) * np.sum((layers - cache["sample_means"]), axis=2, keepdims=True)
+  dlayers: np.ndarray = (
+    dx_hat / cache["std"]
+    + dvar * 2 * (layers - cache["sample_means"]) / (GROUP_SIZE)
+    + dmiu / (GROUP_SIZE)
+  )
   dx: np.ndarray = dlayers.reshape((N, C, H, W))
   ###########################################################################
   #                             END OF YOUR CODE                            #

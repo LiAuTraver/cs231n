@@ -1,6 +1,5 @@
 import numpy as np
 
-
 dims = [4096] * 7
 
 hs = []

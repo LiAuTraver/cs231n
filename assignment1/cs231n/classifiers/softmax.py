@@ -46,7 +46,7 @@ def softmax_loss_naive(W, X, y, reg):
       if j == y[i]:
         dW[:, j] += (p[j] - 1) * X[i]  # one-hot, see my own notes
       else:
-        dW[:, j] += p[j] * X[i]        # not one-hot
+        dW[:, j] += p[j] * X[i]  # not one-hot
 
   # normalized hinge loss plus regularization
   loss = loss / num_train + reg * np.sum(W * W)

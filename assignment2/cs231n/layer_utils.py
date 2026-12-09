@@ -74,7 +74,9 @@ def conv_bn_relu_backward(dout, cache):
   return dx, dw, db, dgamma, dbeta
 
 
-def conv_relu_pool_forward(x: np.ndarray, w: np.ndarray, b: np.ndarray, conv_param: dict, pool_param: dict):
+def conv_relu_pool_forward(
+  x: np.ndarray, w: np.ndarray, b: np.ndarray, conv_param: dict, pool_param: dict
+):
   """
   Convenience layer that performs a convolution, a ReLU, and a pool.
 

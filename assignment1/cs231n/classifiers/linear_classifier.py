@@ -15,14 +15,14 @@ class LinearClassifier(object):
     self.W = None
 
   def train(
-      self,
-      X,
-      y,
-      learning_rate=1e-3,
-      reg=1e-5,
-      num_iters=100,
-      batch_size=200,
-      verbose=False,
+    self,
+    X,
+    y,
+    learning_rate=1e-3,
+    reg=1e-5,
+    num_iters=100,
+    batch_size=200,
+    verbose=False,
   ):
     """
     Train this linear classifier using stochastic gradient descent.
@@ -43,7 +43,7 @@ class LinearClassifier(object):
     """
     num_train, dim = X.shape
     num_classes = (
-        np.max(y) + 1
+      np.max(y) + 1
     )  # assume y takes values 0...K-1 where K is number of classes
     if self.W is None:
       # lazily initialize W
@@ -149,7 +149,8 @@ class LinearClassifier(object):
 
 
 class LinearSVM(LinearClassifier):
-  """ A subclass that uses the Multiclass SVM loss function """
+  """A subclass that uses the Multiclass SVM loss function"""
+
   @override
   def loss(self, X_batch, y_batch, reg):
     # file missing
@@ -157,7 +158,8 @@ class LinearSVM(LinearClassifier):
 
 
 class Softmax(LinearClassifier):
-  """ A subclass that uses the Softmax + Cross-entropy loss function """
+  """A subclass that uses the Softmax + Cross-entropy loss function"""
+
   @override
   def loss(self, X_batch, y_batch, reg):
     return softmax_loss_vectorized(self.W, X_batch, y_batch, reg)

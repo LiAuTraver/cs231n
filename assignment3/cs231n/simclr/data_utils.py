@@ -15,7 +15,8 @@ def compute_train_transform(seed=123456):
   # Transformation that applies color jitter with brightness=0.4, contrast=0.4, saturation=0.4, and hue=0.1
   color_jitter = torchvision.transforms.ColorJitter(0.4, 0.4, 0.4, 0.1)
 
-  train_transform = torchvision.transforms.Compose([
+  train_transform = torchvision.transforms.Compose(
+    [
       ##############################################################################
       # TODO: Start of your code.                                                  #
       #                                                                            #
@@ -34,14 +35,23 @@ def compute_train_transform(seed=123456):
       #                               END OF YOUR CODE                             #
       ##############################################################################
       torchvision.transforms.ToTensor(),
-      torchvision.transforms.Normalize([0.4914, 0.4822, 0.4465], [0.2023, 0.1994, 0.2010])])
+      torchvision.transforms.Normalize(
+        [0.4914, 0.4822, 0.4465], [0.2023, 0.1994, 0.2010]
+      ),
+    ]
+  )
   return train_transform
 
 
 def compute_test_transform():
-  test_transform = torchvision.transforms.Compose([
+  test_transform = torchvision.transforms.Compose(
+    [
       torchvision.transforms.ToTensor(),
-      torchvision.transforms.Normalize([0.4914, 0.4822, 0.4465], [0.2023, 0.1994, 0.2010])])
+      torchvision.transforms.Normalize(
+        [0.4914, 0.4822, 0.4465], [0.2023, 0.1994, 0.2010]
+      ),
+    ]
+  )
   return test_transform
 
 
